@@ -98,3 +98,158 @@ export async function getPlaylistVideos(playlistId: string): Promise<PlaylistVid
   inflight.set(playlistId, promise)
   return promise
 }
+
+export type LiveStatus =
+  | { status: 'live'; videoId: string; title: string; thumbnail: string }
+  | {
+      status: 'upcoming'
+      videoId: string
+      title: string
+      thumbnail: string
+      scheduledStartTime?: string
+    }
+  | { status: 'offline' }
+
+const CHANNEL_HANDLE = 'Betaonair'
+const LIVE_CACHE_TTL_MS = 60 * 1000
+const CHANNEL_CACHE_TTL_MS = 24 * 60 * 60 * 1000
+
+interface ChannelInfo {
+  uploadsPlaylistId: string
+}
+
+let channelInfoCache: { expires: number; info: ChannelInfo } | null = null
+let channelInfoInflight: Promise<ChannelInfo | null> | undefined
+
+const liveStatusCache = new Map<string, { expires: number; status: LiveStatus }>()
+const liveStatusInflight = new Map<string, Promise<LiveStatus>>()
+
+const apiKey = () => process.env.YOUTUBE_API_KEY || ''
+
+function fetchWithTimeout(url: string, timeoutMs = 4000): Promise<Response> {
+  return fetch(url, {
+    headers: { 'X-Goog-Api-Key': apiKey() },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+  })
+}
+
+async function resolveUploadsPlaylistId(): Promise<string | null> {
+  if (!apiKey()) return null
+  if (channelInfoCache && channelInfoCache.expires > Date.now()) {
+    return channelInfoCache.info.uploadsPlaylistId
+  }
+  if (!channelInfoInflight) {
+    channelInfoInflight = (async () => {
+      try {
+        const params = new URLSearchParams({
+          part: 'contentDetails',
+          forHandle: CHANNEL_HANDLE,
+        })
+        const res = await fetchWithTimeout(
+          `https://www.googleapis.com/youtube/v3/channels?${params.toString()}`,
+        )
+        if (!res.ok) throw new Error(`YouTube API error ${res.status}`)
+        const data = await res.json()
+        const uploads = data?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads as
+          | string
+          | undefined
+        if (!uploads) throw new Error('Uploads playlist not found')
+        const info: ChannelInfo = { uploadsPlaylistId: uploads }
+        channelInfoCache = { expires: Date.now() + CHANNEL_CACHE_TTL_MS, info }
+        return info
+      } catch (error) {
+        console.error('Error resolving YouTube channel:', error)
+        return null
+      } finally {
+        channelInfoInflight = undefined
+      }
+    })()
+  }
+  const info = await channelInfoInflight
+  return info ? info.uploadsPlaylistId : null
+}
+
+async function detectLiveStatus(uploadsPlaylistId: string): Promise<LiveStatus> {
+  const itemsParams = new URLSearchParams({
+    part: 'snippet',
+    playlistId: uploadsPlaylistId,
+    maxResults: '5',
+  })
+  const itemsRes = await fetchWithTimeout(
+    `https://www.googleapis.com/youtube/v3/playlistItems?${itemsParams.toString()}`,
+  )
+  if (!itemsRes.ok) throw new Error(`YouTube API error ${itemsRes.status}`)
+  const itemsData = await itemsRes.json()
+  const videoIds = (itemsData?.items || [])
+    .map((item: PlaylistItem) => item.snippet?.resourceId?.videoId)
+    .filter((id?: string): id is string => Boolean(id))
+
+  if (videoIds.length === 0) return { status: 'offline' }
+
+  const videosParams = new URLSearchParams({
+    part: 'snippet,liveStreamingDetails',
+    id: videoIds.join(','),
+  })
+  const videosRes = await fetchWithTimeout(
+    `https://www.googleapis.com/youtube/v3/videos?${videosParams.toString()}`,
+  )
+  if (!videosRes.ok) throw new Error(`YouTube API error ${videosRes.status}`)
+  const videosData = await videosRes.json()
+
+  let upcoming: LiveStatus | null = null
+  for (const video of videosData?.items || []) {
+    const broadcast = video?.snippet?.liveBroadcastContent
+    if (broadcast !== 'live' && broadcast !== 'upcoming') continue
+    const videoId = video?.id as string
+    const title = (video?.snippet?.title as string) || videoId
+    const thumbnail =
+      video?.snippet?.thumbnails?.high?.url || video?.snippet?.thumbnails?.medium?.url || ''
+    if (broadcast === 'live') {
+      return { status: 'live', videoId, title, thumbnail }
+    }
+    if (!upcoming) {
+      const scheduledStartTime = video?.liveStreamingDetails?.scheduledStartTime as
+        | string
+        | undefined
+      upcoming = {
+        status: 'upcoming',
+        videoId,
+        title,
+        thumbnail,
+        ...(scheduledStartTime ? { scheduledStartTime } : {}),
+      }
+    }
+  }
+  return upcoming || { status: 'offline' }
+}
+
+export async function getActiveLiveStream(): Promise<LiveStatus> {
+  if (!apiKey()) return { status: 'offline' }
+
+  const cached = liveStatusCache.get(CHANNEL_HANDLE)
+  if (cached && cached.expires > Date.now()) return cached.status
+
+  if (!liveStatusInflight.has(CHANNEL_HANDLE)) {
+    const promise = (async () => {
+      try {
+        const uploads = await resolveUploadsPlaylistId()
+        if (!uploads) return { status: 'offline' } as LiveStatus
+        const status = await detectLiveStatus(uploads)
+        liveStatusCache.set(CHANNEL_HANDLE, {
+          expires: Date.now() + LIVE_CACHE_TTL_MS,
+          status,
+        })
+        return status
+      } catch (error) {
+        console.error('Error fetching live status:', error)
+        return { status: 'offline' } as LiveStatus
+      } finally {
+        liveStatusInflight.delete(CHANNEL_HANDLE)
+      }
+    })()
+    liveStatusInflight.set(CHANNEL_HANDLE, promise)
+  }
+
+  return liveStatusInflight.get(CHANNEL_HANDLE) as Promise<LiveStatus>
+}

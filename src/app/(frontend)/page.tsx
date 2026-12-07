@@ -6,7 +6,7 @@ import SocialMediaSection from '../../components/sections/SocialMediaSection'
 import NewsCard from '../../components/ui/NewsCard'
 import { getPrograms } from '../../lib/api/programs'
 import { getNews } from '../../lib/api/news'
-import { getLiveStreams } from '../../lib/api/live'
+import { getActiveLiveStream } from '../../lib/youtube'
 import { getSettings } from '../../lib/api/settings'
 
 export const dynamic = 'force-dynamic'
@@ -14,9 +14,9 @@ export const dynamic = 'force-dynamic'
 export default async function HomePage() {
   const programas = await getPrograms()
   const noticias = (await getNews()).slice(0, 3)
-  const liveStreams = await getLiveStreams()
-  const activeStream = liveStreams[0] || null
+  const liveStatus = await getActiveLiveStream()
   const settings = await getSettings()
+  const youtubeChannelUrl = settings?.youtubeUrl || 'https://www.youtube.com/@Betaonair'
 
   return (
     <>
@@ -36,21 +36,19 @@ export default async function HomePage() {
         >
           En Vivo
         </h2>
-        {activeStream && activeStream.embedUrl ? (
+        {liveStatus.status === 'live' ? (
           <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-            {activeStream.title && (
-              <p
-                style={{
-                  color: '#f0f0f0',
-                  textAlign: 'center',
-                  fontSize: '1rem',
-                  marginBottom: '0.75rem',
-                  fontWeight: 'bold',
-                }}
-              >
-                {activeStream.title}
-              </p>
-            )}
+            <p
+              style={{
+                color: '#f0f0f0',
+                textAlign: 'center',
+                fontSize: '1rem',
+                marginBottom: '0.75rem',
+                fontWeight: 'bold',
+              }}
+            >
+              {liveStatus.title}
+            </p>
             <div
               style={{
                 width: '100%',
@@ -60,8 +58,8 @@ export default async function HomePage() {
               }}
             >
               <iframe
-                src={`${activeStream.embedUrl}${activeStream.embedUrl.includes('?') ? '&' : '?'}autoplay=1&mute=1`}
-                title={activeStream.title || 'Transmisión en vivo'}
+                src={`https://www.youtube.com/embed/${liveStatus.videoId}?autoplay=1&mute=1`}
+                title={liveStatus.title}
                 style={{
                   width: '100%',
                   aspectRatio: '16 / 9',
@@ -72,21 +70,53 @@ export default async function HomePage() {
                 allowFullScreen
               />
             </div>
-            {activeStream.program && typeof activeStream.program === 'object' && (
-              <p style={{ textAlign: 'center', marginTop: '0.75rem' }}>
-                <Link
-                  href={`/programas/${(activeStream.program as any).slug}`}
-                  style={{
-                    color: '#c61d4a',
-                    fontSize: '0.85rem',
-                    textDecoration: 'none',
-                    fontWeight: 'bold',
-                  }}
-                >
-                  Ver más de {(activeStream.program as any).title} →
-                </Link>
-              </p>
-            )}
+            <p style={{ textAlign: 'center', marginTop: '0.75rem' }}>
+              <Link
+                href={youtubeChannelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  color: '#c61d4a',
+                  fontSize: '0.85rem',
+                  textDecoration: 'none',
+                  fontWeight: 'bold',
+                }}
+              >
+                Ver más en YouTube →
+              </Link>
+            </p>
+          </div>
+        ) : liveStatus.status === 'upcoming' ? (
+          <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+            <div
+              style={{
+                background: '#0a0a0a',
+                border: '1px solid #c61d4a55',
+                borderRadius: '8px',
+                aspectRatio: '16 / 9',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#888',
+                textAlign: 'center',
+                padding: '2rem',
+                gap: '0.5rem',
+              }}
+            >
+              <span style={{ fontSize: '1.5rem', display: 'block' }}>📡</span>
+              <span style={{ color: '#c61d4a', fontWeight: 'bold', fontSize: '1.1rem' }}>
+                Próximamente en vivo
+              </span>
+              {liveStatus.scheduledStartTime && (
+                <span style={{ display: 'block' }}>
+                  {new Date(liveStatus.scheduledStartTime).toLocaleString('es-BO', {
+                    dateStyle: 'full',
+                    timeStyle: 'short',
+                  })}
+                </span>
+              )}
+            </div>
           </div>
         ) : (
           <div style={{ maxWidth: '800px', margin: '0 auto' }}>

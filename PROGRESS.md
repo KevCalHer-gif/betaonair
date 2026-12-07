@@ -50,6 +50,14 @@ Plataforma digital de contenidos bolivianos. Next.js + Payload CMS v3 + PostgreS
 - [x] Vercel Analytics descartado (no se usa Vercel)
 - [x] Build de producción verificado (17 rutas, 0 errores)
 
+### Live automático de YouTube (2026-12-06)
+- [x] `getActiveLiveStream()` en `src/lib/youtube.ts` — detecta live/upcoming del canal @Betaonair sin intervención manual (3 unidades de cuota por refresco, caché 60s)
+- [x] Endpoint público `GET /api/live` (revalidate 60s, key server-side)
+- [x] Homepage — sección "En Vivo" automática (live / próximamente / offline)
+- [x] `/en-vivo` — consumo de `/api/live` con refresco automático cada 60s
+- [x] Colección `Live` de Payload en desuso para el frontend (no eliminada para evitar migración de BD)
+- [x] Build de producción verificado (22 rutas, 0 errores nuevos)
+
 ### Pendiente futuro
 - Migrar /noticias a usar CMS (actualmente usa datos estáticos)
 - Migrar /patrocinios a usar CMS

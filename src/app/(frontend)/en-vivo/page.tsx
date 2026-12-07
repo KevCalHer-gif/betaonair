@@ -1,31 +1,36 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getLiveStreams } from '../../../lib/api/live'
-
-interface LiveStream {
-  id: number
-  embedUrl?: string | null
-  isActive?: boolean | null
-}
+import type { LiveStatus } from '../../../lib/youtube'
 
 export default function EnVivoPage() {
-  const [stream, setStream] = useState<LiveStream | null>(null)
+  const [status, setStatus] = useState<LiveStatus | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let cancelled = false
+
     const load = async () => {
       try {
-        const streams = await getLiveStreams()
-        const active = streams.find((s: any) => s.isActive === true)
-        setStream(active || null)
+        const res = await fetch('/api/live', { cache: 'no-store' })
+        if (!res.ok) throw new Error('Failed to fetch live status')
+        const data = (await res.json()) as LiveStatus
+        if (!cancelled) setStatus(data)
       } catch (error) {
-        console.error('Error fetching live streams:', error)
+        console.error('Error fetching live status:', error)
+        if (!cancelled) setStatus({ status: 'offline' })
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
+
     load()
+    const interval = setInterval(load, 60000)
+
+    return () => {
+      cancelled = true
+      clearInterval(interval)
+    }
   }, [])
 
   return (
@@ -41,11 +46,22 @@ export default function EnVivoPage() {
       }}>
         {loading ? (
           <p style={{ color: '#888', fontSize: '1.2rem' }}>Cargando transmisión…</p>
-        ) : stream && stream.embedUrl ? (
+        ) : status && status.status === 'live' ? (
           <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
+            <p
+              style={{
+                color: '#f0f0f0',
+                textAlign: 'center',
+                fontSize: '1rem',
+                marginBottom: '0.75rem',
+                fontWeight: 'bold',
+              }}
+            >
+              {status.title}
+            </p>
             <iframe
-              src={`${stream.embedUrl}${stream.embedUrl.includes('?') ? '&' : '?'}autoplay=1&mute=1`}
-              title="Transmisión en vivo"
+              src={`https://www.youtube.com/embed/${status.videoId}?autoplay=1&mute=1`}
+              title={status.title}
               style={{
                 width: '100%',
                 aspectRatio: '16 / 9',
@@ -55,6 +71,37 @@ export default function EnVivoPage() {
               allow="autoplay; fullscreen"
               allowFullScreen
             />
+          </div>
+        ) : status && status.status === 'upcoming' ? (
+          <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
+            <div
+              style={{
+                background: '#0a0a0a',
+                border: '1px solid #c61d4a55',
+                borderRadius: 8,
+                aspectRatio: '16 / 9',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#888',
+                fontSize: '1.2rem',
+                textAlign: 'center',
+                padding: '2rem',
+                gap: '0.5rem',
+              }}
+            >
+              <span style={{ fontSize: '1.5rem', display: 'block', marginBottom: '0.5rem' }}>📡</span>
+              <span style={{ color: '#c61d4a', fontWeight: 'bold' }}>Próximamente en vivo</span>
+              {status.scheduledStartTime && (
+                <span style={{ display: 'block', fontSize: '1rem' }}>
+                  {new Date(status.scheduledStartTime).toLocaleString('es-BO', {
+                    dateStyle: 'full',
+                    timeStyle: 'short',
+                  })}
+                </span>
+              )}
+            </div>
           </div>
         ) : (
           <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>

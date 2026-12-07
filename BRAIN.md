@@ -1,11 +1,45 @@
 # BRAIN.md — betaonair
 > Archivo de estado del proyecto. Leer completo al inicio de cada sesión.
 > Actualizar obligatoriamente al cerrar cada sesión.
-> Última actualización: 2026-06-02 (sesión SEO + Settings + OG Image + sitemap/robots)
+> Última actualización: 2026-12-06 (sesión Live automático de YouTube)
 
-## ⚡ SESIÓN 2026-06-02 — SEO, Settings, OG Image, Sitemap, Robots
+## ⚡ SESIÓN 2026-12-06 — Live automático de YouTube (sin Payload)
 
-**ESTADO: Fixes de SEO aplicados. Pendiente deploy y verificación en Google.**
+**ESTADO: Implementado y verificado. Listo para deploy.**
+
+### Qué se hizo
+- `src/lib/youtube.ts`: nueva función `getActiveLiveStream()` que detecta el live del canal `@Betaonair` automáticamente vía YouTube Data API (handle → uploads playlist → `liveBroadcastContent`). ~3 unidades de cuota por refresco, caché en memoria 60s, dedupe inflight, timeout 4s, canal resuelto con caché 24h.
+- `src/app/api/live/route.ts` (NUEVO): GET público con `revalidate: 60`. La API key nunca llega al cliente.
+- `src/app/(frontend)/page.tsx`: sección "En Vivo" ahora usa `getActiveLiveStream()` directo (server component). Estados: `live` (iframe + título + link al canal), `upcoming` (card con fecha/hora es-BO), `offline` (placeholder existente).
+- `src/app/(frontend)/en-vivo/page.tsx`: consume `/api/live` con refresco automático cada 60s. Mismos 3 estados.
+- La colección `Live` de Payload queda EN DESUSO para el frontend (NO eliminada — evita migración de BD). `src/lib/api/live.ts` y su export en `index.ts` se mantienen intactos (no rompen nada).
+
+### Archivos modificados/creados
+| Archivo | Estado |
+|---|---|
+| `src/lib/youtube.ts` | ✏️ Agregado `getActiveLiveStream()` + tipo `LiveStatus` |
+| `src/app/api/live/route.ts` | 🆕 Creado |
+| `src/app/(frontend)/page.tsx` | ✏️ Live automático |
+| `src/app/(frontend)/en-vivo/page.tsx` | ✏️ Live automático |
+| `PROGRESS.md` | ✏️ Actualizado |
+
+### Verificación realizada
+- `npm run build` → OK (22 rutas, 0 errores nuevos; warnings pre-existentes de eslint en next.config).
+- `tsc --noEmit` → 0 errores en archivos nuevos (errores pre-existentes: next.config `eslint` key, BgCanvas ctx null, seed import).
+- `/api/live` responde 200 en dev.
+- Cadena completa de YouTube API verificada con la key de `.env.production` (válida, canal resuelve correctamente).
+
+### ⚠️ IMPORTANTE para el deploy
+- `YOUTUBE_API_KEY` de `.env.local` es INVÁLIDA (placeholder) → local siempre muestra "offline". La de `.env.production` es válida.
+- **Hostinger panel debe tener `YOUTUBE_API_KEY` con la key válida** (la misma de `.env.production`). Si ya estaba configurada (las playlists de /programas funcionan), no hay que hacer nada.
+- Si la key falta o es inválida, NO se rompe nada: siempre muestra "No hay transmisión en vivo en este momento".
+
+### Pendiente post-deploy
+- [ ] Verificar en producción: con un live activo en YouTube, homepage y `/en-vivo` muestran el player automáticamente
+- [ ] (Opcional) Copiar la key válida a `.env.local` para probar local
+- [ ] Pendientes anteriores siguen activos: Search Console, GA ID, verificación OG Image
+
+---
 
 ---
 
