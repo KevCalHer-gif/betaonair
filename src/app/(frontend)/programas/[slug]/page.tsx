@@ -58,7 +58,7 @@ export default async function ProgramSlugPage({
 
       {/* Contenido principal */}
       {/* margin-top: -2rem para eliminar el padding del layout global y pegar la portada al nav */}
-      <main style={{ minHeight: '100vh', padding: '0 1rem 2rem 1rem', maxWidth: '900px', margin: '-2rem auto 0 auto', position: 'relative', zIndex: 0 }}>
+      <main className="page">
         {/* ── Portada FULL-WIDTH (100vw) pegada al nav, relación 19:5 ── */}
         <div
           style={{
@@ -95,7 +95,7 @@ export default async function ProgramSlugPage({
         <Link
           href="/programas"
           style={{
-            color: '#c61d4a',
+            color: 'var(--red2)',
             textDecoration: 'none',
             display: 'inline-block',
             marginBottom: '1.5rem',
@@ -108,7 +108,7 @@ export default async function ProgramSlugPage({
 
         <h1 style={{
           fontFamily: 'var(--font-brand)',
-          color: '#c61d4a',
+          color: 'var(--red2)',
           fontSize: '2rem',
           marginBottom: '1rem',
           textAlign: 'center',
@@ -117,7 +117,7 @@ export default async function ProgramSlugPage({
         </h1>
 
         <p style={{
-          color: '#aaa',
+          color: 'var(--muted)',
           fontSize: '1rem',
           lineHeight: '1.8',
           marginBottom: '2rem',
@@ -128,14 +128,14 @@ export default async function ProgramSlugPage({
 
         {/* Sección de episodios — datos reales desde el CMS */}
         <div style={{
-          background: '#0a0a0a',
-          border: '1px solid #333',
+          background: 'var(--card)',
+          border: '1px solid var(--line)',
           borderRadius: '8px',
           padding: '2rem',
         }}>
           <h2 style={{
             fontFamily: 'var(--font-brand)',
-            color: '#c61d4a',
+            color: 'var(--red2)',
             fontSize: '1.4rem',
             marginBottom: '1.5rem',
             textAlign: 'center',
@@ -158,10 +158,10 @@ export default async function ProgramSlugPage({
             </div>
           ) : (
             <div style={{ textAlign: 'center' }}>
-              <p style={{ color: '#555', fontSize: '0.9rem' }}>
+              <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
                 Los episodios estarán disponibles próximamente.
               </p>
-              <p style={{ color: '#333', fontSize: '0.8rem', marginTop: '0.5rem' }}>
+              <p style={{ color: 'var(--line)', fontSize: '0.8rem', marginTop: '0.5rem' }}>
                 Seguinos en YouTube y TikTok para no perderte nada.
               </p>
             </div>

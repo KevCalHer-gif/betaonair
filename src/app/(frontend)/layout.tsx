@@ -1,18 +1,26 @@
-import Stickers from '../../components/global/Stickers'
 import React from 'react'
 import Link from 'next/link'
 import './styles.css'
 import './animations.css'
-import ParticleTrail from '../../components/ui/ParticleTrail'
-import BgCanvas from '../../components/ui/BgCanvas'
 import NavLink from '../../components/ui/NavLink'
 import TrackPageView from '../../components/ui/TrackPageView'
+import LivePill from '../../components/ui/LivePill'
+import BottomTabBar from '../../components/ui/BottomTabBar'
 import { getSettings } from '../../lib/api/settings'
+import { getActiveLiveStream } from '../../lib/youtube'
+import { getNextSchedule, formatNextSchedule } from '../../lib/schedule'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 
 export const dynamic = 'force-dynamic'
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#0b0a0f',
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || ''
@@ -56,39 +64,53 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const settings = await getSettings()
   const siteName = settings?.siteName || 'Beta On Air'
   const gaId = process.env.NEXT_PUBLIC_GA_ID
+  const liveStatus = await getActiveLiveStream()
+  const nextSchedule = getNextSchedule()
+  const nextLabel = nextSchedule ? `Próximo vivo · ${formatNextSchedule(nextSchedule)}` : 'Próximo vivo'
+  const logoSrc = settings?.logoUrl || '/img/beta.webp'
 
   return (
     <html lang="es">
-        <head>
-          {gaId && (
-            <>
-              <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />
-              <script dangerouslySetInnerHTML={{
-                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`
-              }} />
-            </>
-          )}
-        </head>
-      <body style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'transparent', color: '#f0f0f0', fontFamily: "'Chinese Rocks Rg', sans-serif" }}>
-        <BgCanvas />
-        <ParticleTrail />
-        <Stickers />
+      <head>
+        <link
+          rel="preload"
+          href="/fonts/chinese-rocks-rg.otf"
+          as="font"
+          type="font/otf"
+          crossOrigin="anonymous"
+        />
+        {gaId && (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`,
+              }}
+            />
+          </>
+        )}
+      </head>
+      <body>
         <TrackPageView />
-        <nav style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(6px)', padding: '0.75rem 2rem', display: 'flex', gap: '1.5rem', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <Link href="/" style={{ color: '#c61d4a', textDecoration: 'none', fontWeight: 'bold' }}>Inicio</Link>
-          <NavLink href="/programas">Programas</NavLink>
-          <NavLink href="/en-vivo">En Vivo</NavLink>
-          <NavLink href="/noticias">Noticias</NavLink>
-          <NavLink href="/patrocinios">Patrocinios</NavLink>
-          <NavLink href="/servicios">Servicios</NavLink>
-          <NavLink href="/contacto">Contacto</NavLink>
-        </nav>
-        <main style={{ position: 'relative', zIndex: 10, flex: 1, padding: '2rem' }}>
-          {children}
-        </main>
-        <footer style={{ textAlign: 'center', padding: '1rem', borderTop: '1px solid #333', color: '#888', position: 'relative', zIndex: 2 }}>
-          © {year} {siteName} &nbsp;|&nbsp; <span style={{ color: '#555' }}>Seguinos en YouTube, TikTok e Instagram</span>
-        </footer>
+        <header className="top">
+          <Link href="/" className="logo" aria-label="Beta On Air, inicio">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logoSrc} alt="Beta On Air" width={26} height={40} />
+          </Link>
+          <LivePill initialStatus={liveStatus} nextLabel={nextLabel} />
+          <nav className="topnav" aria-label="Navegación principal">
+            <NavLink href="/programas">Programas</NavLink>
+            <NavLink href="/en-vivo">En Vivo</NavLink>
+            <NavLink href="/#ultimo">Episodios</NavLink>
+            <NavLink href="/noticias">Noticias</NavLink>
+            <NavLink href="/patrocinios">Patrocinios</NavLink>
+            <NavLink href="/servicios">Servicios</NavLink>
+            <NavLink href="/contacto">Contacto</NavLink>
+          </nav>
+        </header>
+        <div className="shell">{children}</div>
+        <footer className="footer">© {year} {siteName} · La Paz, Bolivia</footer>
+        <BottomTabBar />
       </body>
     </html>
   )

@@ -14,11 +14,11 @@ export default async function PatrociniosPage() {
   ]
 
   return (
-    <main style={{ minHeight: '100vh', padding: '3rem 1rem', maxWidth: '900px', margin: '0 auto' }}>
+    <main className="page page-narrow">
       <h1
         style={{
           fontFamily: 'var(--font-brand)',
-          color: '#c61d4a',
+          color: 'var(--red2)',
           fontSize: '2.5rem',
           textAlign: 'center',
           marginBottom: '1rem',
@@ -26,7 +26,7 @@ export default async function PatrociniosPage() {
       >
         Patrocina Beta On Air
       </h1>
-      <p style={{ color: '#888', textAlign: 'center', marginBottom: '3rem', maxWidth: '600px', margin: '0 auto 3rem' }}>
+      <p style={{ color: 'var(--muted)', textAlign: 'center', marginBottom: '3rem', maxWidth: '600px', margin: '0 auto 3rem' }}>
         Hacemos que tu marca se note. Llegá a miles de bolivianos a través de nuestros programas, transmisiones en
         vivo y redes sociales.
       </p>
@@ -37,8 +37,8 @@ export default async function PatrociniosPage() {
             key={b.titulo}
             className="beneficio-card"
             style={{
-              background: '#0a0a0a',
-              border: '1px solid #333',
+              background: 'var(--card)',
+              border: '1px solid var(--line)',
               borderRadius: '8px',
               padding: '1.5rem',
               width: '200px',
@@ -47,8 +47,8 @@ export default async function PatrociniosPage() {
             }}
           >
             <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>{b.icono}</div>
-            <h3 style={{ color: '#f0f0f0', fontSize: '0.95rem', marginBottom: '0.5rem' }}>{b.titulo}</h3>
-            <p style={{ color: '#666', fontSize: '0.8rem', margin: 0 }}>{b.desc}</p>
+            <h3 style={{ color: 'var(--text)', fontSize: '0.95rem', marginBottom: '0.5rem' }}>{b.titulo}</h3>
+            <p style={{ color: 'var(--muted)', fontSize: '0.8rem', margin: 0 }}>{b.desc}</p>
           </div>
         ))}
       </div>
@@ -56,7 +56,7 @@ export default async function PatrociniosPage() {
       {/* CSS hover for benefit cards */}
       <style>{`
         .beneficio-card:hover {
-          border-color: #c61d4a !important;
+          border-color: var(--red2) !important;
         }
       `}</style>
 
@@ -66,7 +66,7 @@ export default async function PatrociniosPage() {
           <h2
             style={{
               fontFamily: 'var(--font-brand)',
-              color: '#c61d4a',
+              color: 'var(--red2)',
               fontSize: '1.5rem',
               textAlign: 'center',
               marginBottom: '1.5rem',
@@ -78,8 +78,8 @@ export default async function PatrociniosPage() {
           <div
             style={{
               overflow: 'hidden',
-              background: '#0a0a0a',
-              border: '1px solid #333',
+              background: 'var(--card)',
+              border: '1px solid var(--line)',
               borderRadius: '8px',
               padding: '1.5rem 0',
               position: 'relative',
@@ -138,19 +138,19 @@ export default async function PatrociniosPage() {
                         style={{
                           width: '80px',
                           height: '80px',
-                          background: '#1a1a1a',
+                          background: 'var(--line)',
                           borderRadius: '8px',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: '#666',
+                          color: 'var(--muted)',
                           fontSize: '0.7rem',
                         }}
                       >
                         LOGO
                       </div>
                     )}
-                    <span style={{ color: '#888', fontSize: '0.75rem', textAlign: 'center' }}>{sp.name}</span>
+                    <span style={{ color: 'var(--muted)', fontSize: '0.75rem', textAlign: 'center' }}>{sp.name}</span>
                   </div>
                 )
               })}
@@ -160,13 +160,13 @@ export default async function PatrociniosPage() {
       )}
 
       <div style={{ textAlign: 'center' }}>
-        <p style={{ color: '#888', marginBottom: '1.5rem' }}>
+        <p style={{ color: 'var(--muted)', marginBottom: '1.5rem' }}>
           ¿Querés saber más? Escribinos y armamos una propuesta para tu marca.
         </p>
         <Link
           href="/contacto"
           style={{
-            background: '#c61d4a',
+            background: 'var(--red2)',
             color: '#fff',
             padding: '0.75rem 2rem',
             borderRadius: '6px',

@@ -7,8 +7,8 @@ export default async function ProgramasPage() {
   const programas = await getPrograms()
 
   return (
-    <main style={{ minHeight: '100vh', padding: '2rem 1rem' }}>
-      <h1 style={{ fontFamily: 'var(--font-brand)', color: '#c61d4a', fontSize: '2rem', marginBottom: '2rem', textAlign: 'center' }}>
+    <main className="page">
+      <h1 style={{ fontFamily: 'var(--font-brand)', color: 'var(--red2)', fontSize: '2rem', marginBottom: '2rem', textAlign: 'center' }}>
         Nuestros Programas
       </h1>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem', justifyContent: 'center' }}>

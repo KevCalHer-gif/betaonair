@@ -1,7 +1,66 @@
 # BRAIN.md — betaonair
 > Archivo de estado del proyecto. Leer completo al inicio de cada sesión.
 > Actualizar obligatoriamente al cerrar cada sesión.
-> Última actualización: 2026-12-06 (sesión Live automático de YouTube)
+> Última actualización: 2026-12-07 (sesión rediseño mobile-first según maqueta)
+
+## 🎨 SESIÓN 2026-12-07 — Rediseño frontend mobile-first (maqueta)
+
+**ESTADO: Implementado y compilado (tsc + build OK). PENDIENTE verificación visual en dev (bloqueada por BD de producción).**
+
+### Qué se hizo
+- Frontend público reestructurado siguiendo la maqueta (mobile-first, desktop >=768px responsivo y ancho, sin columna fija de 440px).
+- Fuentes locales: `public/fonts/` (chinese-rocks-rg.otf, space-grotesk 500/700). Imágenes de maqueta: `public/img/`. Preload de la fuente Rocks en el layout.
+- `styles.css` reescrito con tokens de la maqueta (`--bg`, `--card`, `--red`, `--red2`, `--muted`, etc.), sin `@import` de cdnfonts, sin estilos huérfanos de la plantilla (`.home` y otros). `prefers-reduced-motion` respetado.
+- Layout nuevo: header sticky (logo + píldora "Próximo vivo · día hora" → roja "EN VIVO" con `getActiveLiveStream()`/`/api/live` polling 60s), nav de enlaces en escritorio, tabbar móvil de 5 pestañas (Inicio, Programas, En Vivo destacado, Episodios, Más→panel con Patrocinios/Servicios/Noticias/Contacto), zonas táctiles ≥44px, `safe-area-inset-bottom`.
+- Home en el orden de la maqueta: Hero (bg `ep01.webp`, H1 real "Conversaciones sin filtro", 2 botones, SIN framer-motion) → Próximo en vivo (3 estados: live iframe / upcoming con countdown+campana / offline con próximo horario del carrusel) → Último episodio (feed de YouTube, oculto si la API falla) → Programas (carrusel scroll-snap con dots y horario) → Clips (Shorts 9:16 del feed, oculto si la API falla) → Patrocinios ("Tu marca al aire" → botón a `/contacto`; Settings NO tiene WhatsApp) → Noticias (NewsCard restilizado) → Redes (4 en una fila).
+- Efectos BgCanvas, ParticleTrail y Stickers DESMONTADOS del layout (en móvil y escritorio — evaluación: BgCanvas pinta un fondo de agua incompatible con el diseño nuevo, ParticleTrail carga Three.js desde CDN, Stickers son decoración de la plantilla vieja; CustomCursor ya no estaba montado). Archivos intactos.
+- CSP de `next.config.ts`: quitado `fonts.cdnfonts.com` y `cdn.jsdelivr.net`.
+- Subpáginas (`/programas`, `/programas/[slug]`, `/en-vivo`, `/noticias`, `/noticias/[slug]`, `/servicios`, `/servicios/[slug]`, `/contacto`, `/patrocinios`, `/portafolio`): adaptadas al nuevo shell (clase `.page` con padding de tabbar, colores por variables CSS, tipografía). Lógica de datos intacta.
+- `src/lib/schedule.ts` (NUEVO): mapa temporal slug→horario. **Los horarios son de EJEMPLO (de la maqueta) y deben reemplazarse por los reales.**
+- `src/lib/youtube.ts`: nuevas funciones `getLatestVideo()` y `getChannelShorts()` (misma estrategia de caché 1h + dedupe inflight; shorts filtrados por duración ≤180s).
+
+### Archivos modificados/creados
+| Archivo | Estado |
+|---|---|
+| `src/lib/schedule.ts` | 🆕 Mapa temporal de horarios |
+| `src/lib/youtube.ts` | ✏️ +`getLatestVideo`, +`getChannelShorts` |
+| `src/app/(frontend)/layout.tsx` | ✏️ Reescrito (header, tabbar, nav desktop, preload, viewport) |
+| `src/app/(frontend)/page.tsx` | ✏️ Reescrito (secciones de la maqueta) |
+| `src/app/(frontend)/styles.css` | ✏️ Reescrito |
+| `src/app/(frontend)/animations.css` | ✏️ Reducido (sin duplicados ni estilos huérfanos) |
+| `src/components/ui/LivePill.tsx` | 🆕 |
+| `src/components/ui/BottomTabBar.tsx` | 🆕 |
+| `src/components/ui/Countdown.tsx` | 🆕 |
+| `src/components/ui/BellButton.tsx` | 🆕 |
+| `src/components/ui/ShareButton.tsx` | 🆕 |
+| `src/components/ui/ProgramCarousel.tsx` | 🆕 |
+| `src/components/sections/HeroSection.tsx` | ✏️ Reescrito (sin framer-motion) |
+| `src/components/sections/SocialMediaSection.tsx` | ✏️ Reescrito (4 en fila, server) |
+| `src/components/ui/NewsCard.tsx` | ✏️ Reescrito (nuevo diseño) |
+| `next.config.ts` | ✏️ CSP limpiado |
+| 10 subpáginas de `src/app/(frontend)/` | ✏️ Shell nuevo + colores por variables |
+| `public/fonts/`, `public/img/` | 🆕 Assets de la maqueta |
+
+### Verificación realizada
+- `npx tsc --noEmit` → solo los 3 grupos de errores preexistentes (next.config `eslint`, BgCanvas ctx null, seed import). 0 errores nuevos.
+- `npm run build` → OK (22 rutas, warnings preexistentes).
+
+### ⚠️ PENDIENTE — verificación visual
+- `DATABASE_URI` apunta a Neon producción (está en `.env`; `.env.local` no la sobreescribe). Por regla: NO se levantó `npm run dev` (riesgo de push de esquema). Falta: revisión en 375px/1280px, simular los 3 estados del live (live/upcoming/offline) con datos falsos en un archivo temporal, Lighthouse móvil (LCP/CLS).
+
+### Pendientes
+- [ ] Horarios reales de los programas (reemplazar en `src/lib/schedule.ts`) — avisar al usuario
+- [ ] Campo `schedule` (text) en Programs + migración — SOLO cuando se confirme base local
+- [ ] Search Console, GA ID, OG Image (pendientes históricos)
+
+### Decisiones nuevas (para pasar a DECISIONS.md)
+1. Fuentes auto-hospedadas en `public/fonts/` (Rocks = display, Grotesk = texto) — adiós cdnfonts.
+2. Efectos visuales (BgCanvas/ParticleTrail/Stickers/CustomCursor) retirados del layout; componentes conservados sin montar.
+3. Hero usa `ep01.webp` estático (el CMS no tiene campo de hero).
+4. Botón de patrocinios → `/contacto` (Settings no tiene WhatsApp; no se agregó campo por BD prod).
+5. Último episodio y Clips se ocultan si la API de YouTube falla.
+
+---
 
 ## ⚡ SESIÓN 2026-12-06 — Live automático de YouTube (sin Payload)
 

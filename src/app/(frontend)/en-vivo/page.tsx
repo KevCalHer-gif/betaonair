@@ -34,8 +34,8 @@ export default function EnVivoPage() {
   }, [])
 
   return (
-    <main style={{ minHeight: '100vh', padding: '2rem 1rem' }}>
-      <h1 style={{ fontFamily: 'var(--font-brand)', color: '#c61d4a', fontSize: '2rem', marginBottom: '2rem', textAlign: 'center' }}>
+    <main className="page">
+      <h1 style={{ fontFamily: 'var(--font-brand)', color: 'var(--red2)', fontSize: '2rem', marginBottom: '2rem', textAlign: 'center' }}>
         En Vivo
       </h1>
       <div style={{
@@ -45,12 +45,12 @@ export default function EnVivoPage() {
         gap: '2rem',
       }}>
         {loading ? (
-          <p style={{ color: '#888', fontSize: '1.2rem' }}>Cargando transmisión…</p>
+          <p style={{ color: 'var(--muted)', fontSize: '1.2rem' }}>Cargando transmisión…</p>
         ) : status && status.status === 'live' ? (
           <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
             <p
               style={{
-                color: '#f0f0f0',
+                color: 'var(--text)',
                 textAlign: 'center',
                 fontSize: '1rem',
                 marginBottom: '0.75rem',
@@ -76,15 +76,15 @@ export default function EnVivoPage() {
           <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
             <div
               style={{
-                background: '#0a0a0a',
-                border: '1px solid #c61d4a55',
+                background: 'var(--card)',
+                border: '1px solid var(--red-soft)',
                 borderRadius: 8,
                 aspectRatio: '16 / 9',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#888',
+                color: 'var(--muted)',
                 fontSize: '1.2rem',
                 textAlign: 'center',
                 padding: '2rem',
@@ -92,7 +92,7 @@ export default function EnVivoPage() {
               }}
             >
               <span style={{ fontSize: '1.5rem', display: 'block', marginBottom: '0.5rem' }}>📡</span>
-              <span style={{ color: '#c61d4a', fontWeight: 'bold' }}>Próximamente en vivo</span>
+              <span style={{ color: 'var(--red2)', fontWeight: 'bold' }}>Próximamente en vivo</span>
               {status.scheduledStartTime && (
                 <span style={{ display: 'block', fontSize: '1rem' }}>
                   {new Date(status.scheduledStartTime).toLocaleString('es-BO', {
@@ -107,14 +107,14 @@ export default function EnVivoPage() {
           <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
             <div
               style={{
-                background: '#0a0a0a',
-                border: '1px solid #333',
+                background: 'var(--card)',
+                border: '1px solid var(--line)',
                 borderRadius: 8,
                 aspectRatio: '16 / 9',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#888',
+                color: 'var(--muted)',
                 fontSize: '1.2rem',
                 textAlign: 'center',
                 padding: '2rem',

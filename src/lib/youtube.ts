@@ -253,3 +253,154 @@ export async function getActiveLiveStream(): Promise<LiveStatus> {
 
   return liveStatusInflight.get(CHANNEL_HANDLE) as Promise<LiveStatus>
 }
+
+export interface ChannelShort {
+  id: string
+  title: string
+  thumbnail: string
+}
+
+const LATEST_CACHE_TTL_MS = 60 * 60 * 1000
+const SHORTS_CACHE_TTL_MS = 60 * 60 * 1000
+
+let latestVideoCache: { expires: number; video: PlaylistVideo | null } | null = null
+let latestVideoInflight: Promise<PlaylistVideo | null> | null = null
+
+/** Último video publicado en el canal (playlist de uploads), con caché. */
+export async function getLatestVideo(): Promise<PlaylistVideo | null> {
+  if (!apiKey()) return null
+  if (latestVideoCache && latestVideoCache.expires > Date.now()) {
+    return latestVideoCache.video
+  }
+  if (latestVideoInflight) return latestVideoInflight
+
+  latestVideoInflight = (async () => {
+    try {
+      const uploads = await resolveUploadsPlaylistId()
+      if (!uploads) return null
+      const params = new URLSearchParams({
+        part: 'snippet',
+        maxResults: '10',
+        playlistId: uploads,
+      })
+      const res = await fetchWithTimeout(
+        `https://www.googleapis.com/youtube/v3/playlistItems?${params.toString()}`,
+        8000,
+      )
+      if (!res.ok) throw new Error(`YouTube API error ${res.status}`)
+      const data = (await res.json()) as PlaylistItemsResponse
+      for (const item of data.items || []) {
+        const videoId = item.snippet?.resourceId?.videoId
+        const title = item.snippet?.title
+        if (!videoId) continue
+        if (title === 'Private video' || title === 'Deleted video') continue
+        const video: PlaylistVideo = {
+          id: videoId,
+          title: title || videoId,
+          publishedAt: item.snippet?.publishedAt || '',
+          thumbnail: pickThumbnail(item, videoId),
+        }
+        latestVideoCache = { expires: Date.now() + LATEST_CACHE_TTL_MS, video }
+        return video
+      }
+      latestVideoCache = { expires: Date.now() + LATEST_CACHE_TTL_MS, video: null }
+      return null
+    } catch (error) {
+      console.error('Error fetching latest video:', error)
+      return null
+    } finally {
+      latestVideoInflight = null
+    }
+  })()
+
+  return latestVideoInflight
+}
+
+let shortsCache: { expires: number; shorts: ChannelShort[] } | null = null
+let shortsInflight: Promise<ChannelShort[]> | null = null
+
+function parseIsoDuration(duration?: string): number {
+  if (!duration) return Infinity
+  const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration)
+  if (!match) return Infinity
+  return Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0)
+}
+
+/** Shorts recientes del canal (videos verticales cortos del feed de uploads). */
+export async function getChannelShorts(limit = 8): Promise<ChannelShort[]> {
+  if (!apiKey()) return []
+  if (shortsCache && shortsCache.expires > Date.now()) return shortsCache.shorts
+  if (shortsInflight) return shortsInflight
+
+  shortsInflight = (async () => {
+    try {
+      const uploads = await resolveUploadsPlaylistId()
+      if (!uploads) return []
+      const items: PlaylistItem[] = []
+      let pageToken: string | undefined
+      for (let page = 0; page < 4 && items.length < 50; page += 1) {
+        const params = new URLSearchParams({
+          part: 'snippet',
+          maxResults: '50',
+          playlistId: uploads,
+        })
+        if (pageToken) params.set('pageToken', pageToken)
+        const res = await fetchWithTimeout(
+          `https://www.googleapis.com/youtube/v3/playlistItems?${params.toString()}`,
+          8000,
+        )
+        if (!res.ok) throw new Error(`YouTube API error ${res.status}`)
+        const data = (await res.json()) as PlaylistItemsResponse
+        items.push(...(data.items || []))
+        if (!data.nextPageToken) break
+        pageToken = data.nextPageToken
+      }
+
+      const videoIds = items
+        .map((item) => item.snippet?.resourceId?.videoId)
+        .filter((id?: string): id is string => Boolean(id))
+        .slice(0, 50)
+      if (videoIds.length === 0) return []
+
+      const params = new URLSearchParams({
+        part: 'snippet,contentDetails',
+        id: videoIds.join(','),
+      })
+      const res = await fetchWithTimeout(
+        `https://www.googleapis.com/youtube/v3/videos?${params.toString()}`,
+        8000,
+      )
+      if (!res.ok) throw new Error(`YouTube API error ${res.status}`)
+      const data = await res.json()
+
+      const shorts: ChannelShort[] = []
+      for (const video of data?.items || []) {
+        const duration = parseIsoDuration(video?.contentDetails?.duration)
+        const broadcast = video?.snippet?.liveBroadcastContent
+        if (duration < 1 || duration > 180) continue
+        if (broadcast === 'live' || broadcast === 'upcoming') continue
+        const videoId = video?.id as string
+        const title = (video?.snippet?.title as string) || videoId
+        if (title === 'Private video' || title === 'Deleted video') continue
+        shorts.push({
+          id: videoId,
+          title,
+          thumbnail:
+            video?.snippet?.thumbnails?.high?.url ||
+            video?.snippet?.thumbnails?.medium?.url ||
+            `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        })
+        if (shorts.length >= limit) break
+      }
+      shortsCache = { expires: Date.now() + SHORTS_CACHE_TTL_MS, shorts }
+      return shorts
+    } catch (error) {
+      console.error('Error fetching channel shorts:', error)
+      return []
+    } finally {
+      shortsInflight = null
+    }
+  })()
+
+  return shortsInflight
+}
