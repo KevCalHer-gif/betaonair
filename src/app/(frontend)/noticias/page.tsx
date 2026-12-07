@@ -7,11 +7,11 @@ export default async function NoticiasPage() {
   const noticias = await getNews()
 
   return (
-    <main style={{ minHeight: '100vh', padding: '2rem 1rem' }}>
+    <main className="page">
       <h1
         style={{
           fontFamily: 'var(--font-brand)',
-          color: '#c61d4a',
+          color: 'var(--red2)',
           fontSize: '2rem',
           marginBottom: '2rem',
           textAlign: 'center',
@@ -20,7 +20,7 @@ export default async function NoticiasPage() {
         Últimas Noticias
       </h1>
       {noticias.length === 0 ? (
-        <p style={{ color: '#555', textAlign: 'center', padding: '2rem 0', fontStyle: 'italic' }}>
+        <p style={{ color: 'var(--muted)', textAlign: 'center', padding: '2rem 0', fontStyle: 'italic' }}>
           No hay noticias publicadas aún.
         </p>
       ) : (

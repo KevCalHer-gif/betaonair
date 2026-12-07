@@ -62,11 +62,11 @@ export default async function NoticiaSlugPage({
   const parrafos = extractParagraphs(noticia.content)
 
   return (
-    <main style={{ minHeight: '100vh', padding: '2rem 1rem', maxWidth: '800px', margin: '0 auto' }}>
+    <main className="page page-narrow">
       <Link
         href="/noticias"
         style={{
-          color: '#c61d4a',
+          color: 'var(--red2)',
           textDecoration: 'none',
           display: 'inline-block',
           marginBottom: '1.5rem',
@@ -100,14 +100,14 @@ export default async function NoticiaSlugPage({
       <h1
         style={{
           fontFamily: 'var(--font-brand)',
-          color: '#c61d4a',
+          color: 'var(--red2)',
           fontSize: '2rem',
           marginBottom: '0.5rem',
         }}
       >
         {noticia.title}
       </h1>
-      <p style={{ color: '#888', fontSize: '0.85rem', marginBottom: '2rem' }}>
+      <p style={{ color: 'var(--muted)', fontSize: '0.85rem', marginBottom: '2rem' }}>
         {noticia.publishedAt
           ? new Date(noticia.publishedAt).toLocaleDateString('es-BO', {
               year: 'numeric',
@@ -129,7 +129,7 @@ export default async function NoticiaSlugPage({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px',
-                background: cat.color || '#c61d4a',
+                background: cat.color || 'var(--red2)',
                 color: '#fff',
               }}
             >
@@ -141,18 +141,18 @@ export default async function NoticiaSlugPage({
       {noticia.excerpt && (
         <p
           style={{
-            color: '#aaa',
+            color: 'var(--muted)',
             fontSize: '1rem',
             marginBottom: '1.5rem',
             fontStyle: 'italic',
-            borderLeft: '3px solid #c61d4a',
+            borderLeft: '3px solid var(--red2)',
             paddingLeft: '1rem',
           }}
         >
           {noticia.excerpt}
         </p>
       )}
-      <div style={{ color: '#ccc', lineHeight: '1.9', fontSize: '1rem' }}>
+      <div style={{ color: 'var(--text)', lineHeight: '1.9', fontSize: '1rem' }}>
         {parrafos.length > 0 ? (
           parrafos.map((parrafo, idx) => (
             <p key={idx} style={{ marginBottom: '1rem' }}>
@@ -169,8 +169,8 @@ export default async function NoticiaSlugPage({
         <div style={{
           marginTop: '2rem',
           paddingTop: '1rem',
-          borderTop: '1px solid #222',
-          color: '#888',
+          borderTop: '1px solid var(--line)',
+          color: 'var(--muted)',
           fontSize: '0.85rem',
           fontStyle: 'italic',
         }}>
@@ -180,12 +180,12 @@ export default async function NoticiaSlugPage({
               href={noticia.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: '#c61d4a', textDecoration: 'underline' }}
+              style={{ color: 'var(--red2)', textDecoration: 'underline' }}
             >
               {noticia.sourceName}
             </a>
           ) : (
-            <span style={{ color: '#ccc' }}>{noticia.sourceName}</span>
+            <span style={{ color: 'var(--text)' }}>{noticia.sourceName}</span>
           )}
         </div>
       )}

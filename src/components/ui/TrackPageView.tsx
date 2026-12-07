@@ -40,6 +40,10 @@ export default function TrackPageView() {
   const lastRef = useRef('')
 
   useEffect(() => {
+    // No registrar visitas desde entornos locales (la BD local apunta a producción).
+    const host = window.location.hostname
+    if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return
+
     if (lastRef.current === pathname) return
     lastRef.current = pathname
 

@@ -40,7 +40,7 @@ export default function ContactoPage() {
   }
 
   return (
-    <div style={{ padding: '2rem', color: '#f0f0f0', maxWidth: 600, margin: '0 auto' }}>
+    <div className="page" style={{ maxWidth: 600, margin: '0 auto' }}>
       <h1>Contacto</h1>
       {exito && <p style={{ color: '#4caf50' }}>Mensaje enviado correctamente. ✅</p>}
       {error && <p style={{ color: '#f44336' }}>{error}</p>}
@@ -51,7 +51,7 @@ export default function ContactoPage() {
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
           required
-          style={{ padding: '0.5rem', background: '#111', color: '#f0f0f0', border: '1px solid #333' }}
+          style={{ padding: '0.5rem', background: 'var(--bg2)', color: 'var(--text)', border: '1px solid var(--line)' }}
         />
         <input
           type="email"
@@ -59,14 +59,14 @@ export default function ContactoPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          style={{ padding: '0.5rem', background: '#111', color: '#f0f0f0', border: '1px solid #333' }}
+          style={{ padding: '0.5rem', background: 'var(--bg2)', color: 'var(--text)', border: '1px solid var(--line)' }}
         />
         <input
           type="tel"
           placeholder="Teléfono (opcional)"
           value={telefono}
           onChange={(e) => setTelefono(e.target.value)}
-          style={{ padding: '0.5rem', background: '#111', color: '#f0f0f0', border: '1px solid #333' }}
+          style={{ padding: '0.5rem', background: 'var(--bg2)', color: 'var(--text)', border: '1px solid var(--line)' }}
         />
         <textarea
           placeholder="Mensaje"
@@ -74,13 +74,13 @@ export default function ContactoPage() {
           onChange={(e) => setMensaje(e.target.value)}
           required
           rows={5}
-          style={{ padding: '0.5rem', background: '#111', color: '#f0f0f0', border: '1px solid #333', resize: 'vertical' }}
+          style={{ padding: '0.5rem', background: 'var(--bg2)', color: 'var(--text)', border: '1px solid var(--line)', resize: 'vertical' }}
         />
         <button
           type="submit"
           disabled={enviando}
           style={{
-            background: '#c61d4a',
+            background: 'var(--red2)',
             color: '#fff',
             padding: '0.75rem',
             border: 'none',

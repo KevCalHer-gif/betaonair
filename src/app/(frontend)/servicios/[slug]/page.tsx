@@ -40,12 +40,12 @@ export default async function ServicioSlugPage({
   const sponsors = await getSponsorships()
 
   return (
-    <main style={{ minHeight: '100vh', padding: '0 1rem 2rem 1rem', maxWidth: '1000px', margin: '0 auto' }}>
+    <main className="page page-narrow">
       {/* Back link */}
       <Link
         href="/servicios"
         style={{
-          color: '#c61d4a',
+          color: 'var(--red2)',
           textDecoration: 'none',
           display: 'inline-block',
           marginTop: '1.5rem',
@@ -61,7 +61,7 @@ export default async function ServicioSlugPage({
       <h1
         style={{
           fontFamily: 'var(--font-brand)',
-          color: '#c61d4a',
+          color: 'var(--red2)',
           fontSize: '2.5rem',
           textAlign: 'center',
           marginBottom: '1rem',
@@ -73,7 +73,7 @@ export default async function ServicioSlugPage({
       {servicio.description && (
         <p
           style={{
-            color: '#aaa',
+            color: 'var(--muted)',
             fontSize: '1.05rem',
             lineHeight: '1.8',
             marginBottom: '2rem',
@@ -90,8 +90,8 @@ export default async function ServicioSlugPage({
       {servicio.features && servicio.features.length > 0 && (
         <div
           style={{
-            background: '#0a0a0a',
-            border: '1px solid #333',
+            background: 'var(--card)',
+            border: '1px solid var(--line)',
             borderRadius: '8px',
             padding: '1.5rem 2rem',
             marginBottom: '2.5rem',
@@ -100,14 +100,14 @@ export default async function ServicioSlugPage({
           <h2
             style={{
               fontFamily: 'var(--font-brand)',
-              color: '#c61d4a',
+              color: 'var(--red2)',
               fontSize: '1.2rem',
               marginBottom: '1rem',
             }}
           >
             Qué incluye
           </h2>
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0, color: '#ccc', fontSize: '0.95rem', lineHeight: '2' }}>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, color: 'var(--text)', fontSize: '0.95rem', lineHeight: '2' }}>
             {servicio.features.map((f, i) => (
               <li key={f.id || i} style={{ padding: '0.3rem 0' }}>
                 ✓ {f.feature}
@@ -120,8 +120,8 @@ export default async function ServicioSlugPage({
       {/* Price */}
       {servicio.price != null && servicio.price > 0 && (
         <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-          <p style={{ color: '#888', fontSize: '0.9rem', marginBottom: '0.5rem' }}>Precio de referencia</p>
-          <p style={{ color: '#c61d4a', fontWeight: '700', fontSize: '2rem', margin: 0 }}>
+          <p style={{ color: 'var(--muted)', fontSize: '0.9rem', marginBottom: '0.5rem' }}>Precio de referencia</p>
+          <p style={{ color: 'var(--red2)', fontWeight: '700', fontSize: '2rem', margin: 0 }}>
             Bs. {servicio.price.toLocaleString()}
           </p>
         </div>
@@ -132,7 +132,7 @@ export default async function ServicioSlugPage({
         <h2
           style={{
             fontFamily: 'var(--font-brand)',
-            color: '#c61d4a',
+            color: 'var(--red2)',
             fontSize: '1.5rem',
             textAlign: 'center',
             marginBottom: '1.5rem',
@@ -142,7 +142,7 @@ export default async function ServicioSlugPage({
         </h2>
 
         {proyectos.length === 0 ? (
-          <p style={{ color: '#555', textAlign: 'center', fontStyle: 'italic', padding: '2rem 0' }}>
+          <p style={{ color: 'var(--muted)', textAlign: 'center', fontStyle: 'italic', padding: '2rem 0' }}>
             Próximamente mostraremos aquí nuestros trabajos para este servicio.
           </p>
         ) : (
@@ -157,14 +157,14 @@ export default async function ServicioSlugPage({
                 <div
                   key={proj.id}
                   style={{
-                    background: '#0a0a0a',
-                    border: '1px solid #333',
+                    background: 'var(--card)',
+                    border: '1px solid var(--line)',
                     borderRadius: '8px',
                     overflow: 'hidden',
                   }}
                 >
                   {imgSrc ? (
-                    <div style={{ position: 'relative', width: '100%', height: '180px', background: '#111' }}>
+                    <div style={{ position: 'relative', width: '100%', height: '180px', background: 'var(--bg2)' }}>
                       <Image
                         src={imgSrc}
                         alt={proj.title}
@@ -177,11 +177,11 @@ export default async function ServicioSlugPage({
                       style={{
                         width: '100%',
                         height: '180px',
-                        background: '#111',
+                        background: 'var(--bg2)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: '#555',
+                        color: 'var(--muted)',
                         fontSize: '0.85rem',
                       }}
                     >
@@ -189,16 +189,16 @@ export default async function ServicioSlugPage({
                     </div>
                   )}
                   <div style={{ padding: '1rem' }}>
-                    <h3 style={{ color: '#f0f0f0', fontSize: '1rem', marginBottom: '0.5rem' }}>
+                    <h3 style={{ color: 'var(--text)', fontSize: '1rem', marginBottom: '0.5rem' }}>
                       {proj.title}
                     </h3>
                     {proj.client && (
-                      <p style={{ color: '#c61d4a', fontSize: '0.85rem', marginBottom: '0.5rem' }}>
+                      <p style={{ color: 'var(--red2)', fontSize: '0.85rem', marginBottom: '0.5rem' }}>
                         Cliente: {proj.client}
                       </p>
                     )}
                     {proj.description && (
-                      <p style={{ color: '#888', fontSize: '0.8rem', lineHeight: '1.5', margin: 0 }}>
+                      <p style={{ color: 'var(--muted)', fontSize: '0.8rem', lineHeight: '1.5', margin: 0 }}>
                         {extractPlainText(proj.description).substring(0, 120)}
                         {extractPlainText(proj.description).length > 120 ? '...' : ''}
                       </p>
@@ -217,7 +217,7 @@ export default async function ServicioSlugPage({
           <h2
             style={{
               fontFamily: 'var(--font-brand)',
-              color: '#c61d4a',
+              color: 'var(--red2)',
               fontSize: '1.5rem',
               textAlign: 'center',
               marginBottom: '1.5rem',
@@ -229,8 +229,8 @@ export default async function ServicioSlugPage({
           <div
             style={{
               overflow: 'hidden',
-              background: '#0a0a0a',
-              border: '1px solid #333',
+              background: 'var(--card)',
+              border: '1px solid var(--line)',
               borderRadius: '8px',
               padding: '1.5rem 0',
               position: 'relative',
@@ -285,19 +285,19 @@ export default async function ServicioSlugPage({
                         style={{
                           width: '80px',
                           height: '80px',
-                          background: '#1a1a1a',
+                          background: 'var(--line)',
                           borderRadius: '8px',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: '#666',
+                          color: 'var(--muted)',
                           fontSize: '0.7rem',
                         }}
                       >
                         LOGO
                       </div>
                     )}
-                    <span style={{ color: '#888', fontSize: '0.75rem', textAlign: 'center' }}>
+                    <span style={{ color: 'var(--muted)', fontSize: '0.75rem', textAlign: 'center' }}>
                       {sp.name}
                     </span>
                   </div>
@@ -313,7 +313,7 @@ export default async function ServicioSlugPage({
         <Link
           href="/contacto"
           style={{
-            background: '#c61d4a',
+            background: 'var(--red2)',
             color: '#fff',
             padding: '0.85rem 2.5rem',
             borderRadius: '6px',
