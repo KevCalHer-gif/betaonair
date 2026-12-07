@@ -38,7 +38,7 @@ export default function ProgramCarousel({ items }: { items: ProgramCarouselItem[
 
   return (
     <>
-      <div className="rail" ref={railRef}>
+      <div className="rail progs" ref={railRef}>
         {items.map((item) => (
           <Link key={item.slug} href={`/programas/${item.slug}`} className="prog">
             <div className="logo-box">

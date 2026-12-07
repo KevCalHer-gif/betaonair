@@ -1,11 +1,23 @@
-# BRAIN.md — betaonair
+﻿# BRAIN.md — betaonair
 > Archivo de estado del proyecto. Leer completo al inicio de cada sesión.
 > Actualizar obligatoriamente al cerrar cada sesión.
 > Última actualización: 2026-12-07 (sesión rediseño mobile-first según maqueta)
 
+## SESIÓN 2026-12-07 — Capa de escritorio (maqueta v2)
+
+- Breakpoints nuevos: tablet 600px y escritorio 900px (antes 768px). Móvil (<600px) sin cambios.
+- Hero en 2 columnas con foto vertical hero-lg.webp (cargada con <picture media>, no se descarga en móvil).
+- Tarjeta 'Próximo en vivo' duplicada por CSS: sección propia en móvil (.m-only) y dentro del hero en escritorio (.d-only). Si hay live, el iframe va siempre en la sección.
+- Último episodio + lista 'Anteriores' (helper getRecentVideos en youtube.ts, caché 1h; incluye Shorts porque YouTube no los distingue sin llamada extra).
+- Programas en cuadrícula auto-fill (190px), clips en fila de 6, Patrocinios+Redes lado a lado y Noticias en 3 columnas (.tail con CSS grid; el orden del HTML no cambia para no alterar móvil).
+- Pendiente: probar estados live/upcoming en escritorio; Lighthouse en producción.
+- Decisiones nuevas para DECISIONS.md: breakpoint 900px; foto de hero fija en public/img (el CMS no tiene campo); orden del HTML se conserva y el escritorio reordena con grid.
+
+---
+
 ## 🎨 SESIÓN 2026-12-07 — Rediseño frontend mobile-first (maqueta)
 
-**ESTADO: Implementado y compilado (tsc + build OK). PENDIENTE verificación visual en dev (bloqueada por BD de producción).**
+**ESTADO: Implementado, compilado y verificado en local (3 estados del live, 375px/1280px, Lighthouse). Mergeado a `main` por el usuario (32d7bde) con horarios reales.**
 
 ### Qué se hizo
 - Frontend público reestructurado siguiendo la maqueta (mobile-first, desktop >=768px responsivo y ancho, sin columna fija de 440px).
@@ -16,7 +28,7 @@
 - Efectos BgCanvas, ParticleTrail y Stickers DESMONTADOS del layout (en móvil y escritorio — evaluación: BgCanvas pinta un fondo de agua incompatible con el diseño nuevo, ParticleTrail carga Three.js desde CDN, Stickers son decoración de la plantilla vieja; CustomCursor ya no estaba montado). Archivos intactos.
 - CSP de `next.config.ts`: quitado `fonts.cdnfonts.com` y `cdn.jsdelivr.net`.
 - Subpáginas (`/programas`, `/programas/[slug]`, `/en-vivo`, `/noticias`, `/noticias/[slug]`, `/servicios`, `/servicios/[slug]`, `/contacto`, `/patrocinios`, `/portafolio`): adaptadas al nuevo shell (clase `.page` con padding de tabbar, colores por variables CSS, tipografía). Lógica de datos intacta.
-- `src/lib/schedule.ts` (NUEVO): mapa temporal slug→horario. **Los horarios son de EJEMPLO (de la maqueta) y deben reemplazarse por los reales.**
+- `src/lib/schedule.ts` (NUEVO): mapa slug→horario. Los horarios de ejemplo fueron reemplazados por los REALES (confirmados por el usuario en 32d7bde), con manejo de zona horaria de La Paz (UTC-4) y `timeRange`.
 - `src/lib/youtube.ts`: nuevas funciones `getLatestVideo()` y `getChannelShorts()` (misma estrategia de caché 1h + dedupe inflight; shorts filtrados por duración ≤180s).
 
 ### Archivos modificados/creados
@@ -44,14 +56,20 @@
 ### Verificación realizada
 - `npx tsc --noEmit` → solo los 3 grupos de errores preexistentes (next.config `eslint`, BgCanvas ctx null, seed import). 0 errores nuevos.
 - `npm run build` → OK (22 rutas, warnings preexistentes).
-
-### ⚠️ PENDIENTE — verificación visual
-- `DATABASE_URI` apunta a Neon producción (está en `.env`; `.env.local` no la sobreescribe). Por regla: NO se levantó `npm run dev` (riesgo de push de esquema). Falta: revisión en 375px/1280px, simular los 3 estados del live (live/upcoming/offline) con datos falsos en un archivo temporal, Lighthouse móvil (LCP/CLS).
+- Verificación visual en dev SIN riesgo para Neon: clúster PostgreSQL temporal local (puerto 5433, initdb nativo — Docker no está instalado) + `DATABASE_URI` local en `.env.local` + `NEXT_PUBLIC_API_URL=https://betaonair.com` (solo lectura). Al terminar: dev detenido, clúster detenido, `.env.local` restaurado, simulación y scripts temporales borrados.
+- Playwright (375×812 y 1280×800) con los 3 estados del live simulados desde un archivo temporal (borrado después):
+  - `offline`: card "Próximo en vivo" con próximo horario real, sin iframe. Píldora "Próximo vivo · Lun 18:00".
+  - `upcoming`: countdown (d/h/m) + campana 44×44.
+  - `live`: iframe de YouTube + píldora roja "EN VIVO".
+  - Sin scroll horizontal en ninguno de los 6 casos, 0 errores de página.
+- Auditoría DOM: tabbar con 5 zonas táctiles de 68–76px (≥44px), píldora 44px, panel "Más" con 4 enlaces, tabbar solo móvil / topnav (7 enlaces) solo escritorio, fuentes Rocks y Grotesk cargadas localmente, H1 "Conversaciones sin filtro" en Rocks, subpáginas sin scroll horizontal en 375px.
+- Lighthouse móvil (Chrome de Playwright vía `CHROME_PATH`): **Performance 68, LCP 5.5s, CLS 0**, TBT 400ms. Ojo: medido en dev (Turbopack sin optimizar); el LCP alto incluye el fetch a la API de producción y el `next/image` en dev. Verificar en producción para valores reales.
 
 ### Pendientes
-- [ ] Horarios reales de los programas (reemplazar en `src/lib/schedule.ts`) — avisar al usuario
-- [ ] Campo `schedule` (text) en Programs + migración — SOLO cuando se confirme base local
+- [ ] Verificar LCP en producción (en dev salió 5.5s; esperado mucho menor con build optimizado)
+- [ ] Campo `schedule` (text) en Programs + migración — SOLO cuando se confirme base local (el mapa de `src/lib/schedule.ts` ya tiene horarios reales)
 - [ ] Search Console, GA ID, OG Image (pendientes históricos)
+- [ ] (Nota) Docker no está disponible en esta máquina; se usó PostgreSQL nativo temporal para pruebas locales
 
 ### Decisiones nuevas (para pasar a DECISIONS.md)
 1. Fuentes auto-hospedadas en `public/fonts/` (Rocks = display, Grotesk = texto) — adiós cdnfonts.

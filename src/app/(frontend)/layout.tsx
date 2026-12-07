@@ -109,7 +109,14 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           </nav>
         </header>
         <div className="shell">{children}</div>
-        <footer className="footer">© {year} {siteName} · La Paz, Bolivia</footer>
+        <footer className="footer">
+          <span>© {year} {siteName} · La Paz, Bolivia</span>
+          <span className="footer-links">
+            <Link href="/contacto">Contacto</Link>
+            <Link href="/servicios">Servicios</Link>
+            <Link href="/noticias">Noticias</Link>
+          </span>
+        </footer>
         <BottomTabBar />
       </body>
     </html>

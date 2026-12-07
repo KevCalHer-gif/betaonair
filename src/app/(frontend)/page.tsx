@@ -9,7 +9,7 @@ import BellButton from '../../components/ui/BellButton'
 import ShareButton from '../../components/ui/ShareButton'
 import { getPrograms } from '../../lib/api/programs'
 import { getNews } from '../../lib/api/news'
-import { getActiveLiveStream, getLatestVideo, getChannelShorts } from '../../lib/youtube'
+import { getActiveLiveStream, getLatestVideo, getChannelShorts, getRecentVideos } from '../../lib/youtube'
 import { getSettings } from '../../lib/api/settings'
 import { getProgramSchedule, getNextSchedule } from '../../lib/schedule'
 
@@ -19,6 +19,19 @@ function getProgramLogo(program: any): string {
   return program?.logo?.sizes?.program_logo?.url || program?.logo?.url || ''
 }
 
+/** "Hace 3 días", "Hace 1 semana"… a partir de una fecha ISO. */
+function timeAgo(iso: string): string {
+  if (!iso) return ''
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
+  if (days <= 0) return 'Hoy'
+  if (days === 1) return 'Hace 1 día'
+  if (days < 7) return `Hace ${days} días`
+  const weeks = Math.floor(days / 7)
+  if (weeks < 5) return weeks === 1 ? 'Hace 1 semana' : `Hace ${weeks} semanas`
+  const months = Math.max(1, Math.floor(days / 30))
+  return months === 1 ? 'Hace 1 mes' : `Hace ${months} meses`
+}
+
 export default async function HomePage() {
   const programas = await getPrograms()
   const noticias = (await getNews()).slice(0, 3)
@@ -26,6 +39,7 @@ export default async function HomePage() {
   const liveStatus = await getActiveLiveStream()
   const latestVideo = await getLatestVideo()
   const shorts = await getChannelShorts()
+  const recent = await getRecentVideos(4)
   const nextSchedule = getNextSchedule()
 
   const youtubeChannelUrl = settings?.youtubeUrl || 'https://www.youtube.com/@Betaonair'
@@ -47,13 +61,71 @@ export default async function HomePage() {
   })
 
   const latestVideoUrl = latestVideo ? `https://www.youtube.com/watch?v=${latestVideo.id}` : ''
+  const previousVideos = recent.filter((v) => v.id !== latestVideo?.id).slice(0, 3)
+
+  const renderNextCard = (extraClass: string) => {
+    const cls = `next${extraClass ? ` ${extraClass}` : ''}`
+    if (liveStatus.status === 'upcoming') {
+      return (
+        <div className={cls}>
+          {liveStatus.thumbnail ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={liveStatus.thumbnail} alt="" loading="lazy" />
+          ) : (
+            <span className="next-ico" aria-hidden="true">📡</span>
+          )}
+          <div className="meta">
+            <small>Próximo en vivo</small>
+            <h3>{liveStatus.title}</h3>
+            <Countdown
+              target={liveStatus.scheduledStartTime || nextSchedule?.start.toISOString() || ''}
+            />
+          </div>
+          <BellButton />
+        </div>
+      )
+    }
+    if (nextProgramData) {
+      return (
+        <div className={cls}>
+          {getProgramLogo(nextProgramData) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={getProgramLogo(nextProgramData)} alt="" loading="lazy" />
+          ) : (
+            <span className="next-ico" aria-hidden="true">📡</span>
+          )}
+          <div className="meta">
+            <small>Próximo en vivo</small>
+            <h3>{nextProgramData.title}</h3>
+            {nextSchedule && (
+              <span className="when-next">
+                {nextSchedule.daysLabel} · {nextSchedule.timeRange}
+              </span>
+            )}
+          </div>
+          <BellButton />
+        </div>
+      )
+    }
+    return (
+      <div className={cls}>
+        <span className="next-ico" aria-hidden="true">📡</span>
+        <div className="meta">
+          <small>Próximo en vivo</small>
+          <h3>No hay transmisión en vivo en este momento</h3>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <>
-      <HeroSection slogan={settings?.slogan || null} />
+      <HeroSection slogan={settings?.slogan || null}>
+        {liveStatus.status !== 'live' && renderNextCard('d-only')}
+      </HeroSection>
 
-      {/* Próximo en vivo */}
-      <section className="blk" id="vivo">
+      {/* Próximo en vivo: en vivo = siempre en esta sección; si no, móvil aquí y escritorio dentro del hero */}
+      <section className={`blk${liveStatus.status === 'live' ? '' : ' m-only'}`} id="vivo">
         <div className="pad">
           {liveStatus.status === 'live' ? (
             <div>
@@ -72,52 +144,8 @@ export default async function HomePage() {
                 </a>
               </p>
             </div>
-          ) : liveStatus.status === 'upcoming' ? (
-            <div className="next">
-              {liveStatus.thumbnail ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={liveStatus.thumbnail} alt="" loading="lazy" />
-              ) : (
-                <span className="next-ico" aria-hidden="true">📡</span>
-              )}
-              <div className="meta">
-                <small>Próximo en vivo</small>
-                <h3>{liveStatus.title}</h3>
-                <Countdown
-                  target={
-                    liveStatus.scheduledStartTime || nextSchedule?.start.toISOString() || ''
-                  }
-                />
-              </div>
-              <BellButton />
-            </div>
-          ) : nextProgramData ? (
-            <div className="next">
-              {getProgramLogo(nextProgramData) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={getProgramLogo(nextProgramData)} alt="" loading="lazy" />
-              ) : (
-                <span className="next-ico" aria-hidden="true">📡</span>
-              )}
-              <div className="meta">
-                <small>Próximo en vivo</small>
-                <h3>{nextProgramData.title}</h3>
-                {nextSchedule && (
-                  <span className="when-next">
-                    {nextSchedule.daysLabel} · {nextSchedule.timeRange}
-                  </span>
-                )}
-              </div>
-              <BellButton />
-            </div>
           ) : (
-            <div className="next">
-              <span className="next-ico" aria-hidden="true">📡</span>
-              <div className="meta">
-                <small>Próximo en vivo</small>
-                <h3>No hay transmisión en vivo en este momento</h3>
-              </div>
-            </div>
+            renderNextCard('')
           )}
         </div>
       </section>
@@ -131,7 +159,7 @@ export default async function HomePage() {
               Ver todos
             </a>
           </div>
-          <div className="pad">
+          <div className="pad epwrap">
             <article className="ep">
               <a
                 className="thumb"
@@ -162,6 +190,27 @@ export default async function HomePage() {
                 </div>
               </div>
             </article>
+            {previousVideos.length > 0 && (
+              <aside className="eplist" aria-label="Episodios anteriores">
+                <h3>Anteriores</h3>
+                {previousVideos.map((v) => (
+                  <a
+                    key={v.id}
+                    className="eprow"
+                    href={`https://www.youtube.com/watch?v=${v.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={v.thumbnail} alt="" loading="lazy" />
+                    <div>
+                      <strong>{v.title}</strong>
+                      <small>{timeAgo(v.publishedAt)}</small>
+                    </div>
+                  </a>
+                ))}
+              </aside>
+            )}
           </div>
         </section>
       )}
@@ -184,7 +233,7 @@ export default async function HomePage() {
               Ver en TikTok
             </a>
           </div>
-          <div className="rail">
+          <div className="rail clips">
             {shorts.map((short) => (
               <a
                 key={short.id}
@@ -203,8 +252,9 @@ export default async function HomePage() {
         </section>
       )}
 
+      <div className="tail" id="patrocinios">
       {/* Patrocinios */}
-      <section className="blk">
+      <section className="blk spons-sec">
         <div className="spons">
           <h2 className="rocks">Tu marca al aire</h2>
           <p>
@@ -222,13 +272,14 @@ export default async function HomePage() {
         </div>
       </section>
 
+
       {/* Noticias */}
-      <section className="blk">
+      <section className="blk news-sec">
         <div className="head">
           <h2 className="rocks">Noticias</h2>
           <Link href="/noticias">Ver todas</Link>
         </div>
-        <div className="pad">
+        <div className="pad newsgrid">
           {noticias.length === 0 ? (
             <p className="empty">No hay noticias publicadas aún.</p>
           ) : (
@@ -271,6 +322,7 @@ export default async function HomePage() {
         youtubeUrl={settings?.youtubeUrl || null}
         instagramUrl={settings?.instagramUrl || null}
       />
+      </div>
     </>
   )
 }

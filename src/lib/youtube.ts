@@ -404,3 +404,55 @@ export async function getChannelShorts(limit = 8): Promise<ChannelShort[]> {
 
   return shortsInflight
 }
+
+let recentVideosCache: { expires: number; videos: PlaylistVideo[] } | null = null
+let recentVideosInflight: Promise<PlaylistVideo[]> | null = null
+
+/** Videos más recientes del canal (playlist de uploads), con caché de 1 hora. */
+export async function getRecentVideos(limit = 4): Promise<PlaylistVideo[]> {
+  if (!apiKey()) return []
+  if (recentVideosCache && recentVideosCache.expires > Date.now()) {
+    return recentVideosCache.videos.slice(0, limit)
+  }
+  if (recentVideosInflight) return (await recentVideosInflight).slice(0, limit)
+
+  recentVideosInflight = (async () => {
+    try {
+      const uploads = await resolveUploadsPlaylistId()
+      if (!uploads) return []
+      const params = new URLSearchParams({
+        part: 'snippet',
+        maxResults: '12',
+        playlistId: uploads,
+      })
+      const res = await fetchWithTimeout(
+        `https://www.googleapis.com/youtube/v3/playlistItems?${params.toString()}`,
+        8000,
+      )
+      if (!res.ok) throw new Error(`YouTube API error ${res.status}`)
+      const data = (await res.json()) as PlaylistItemsResponse
+      const videos: PlaylistVideo[] = []
+      for (const item of data.items || []) {
+        const videoId = item.snippet?.resourceId?.videoId
+        const title = item.snippet?.title
+        if (!videoId) continue
+        if (title === 'Private video' || title === 'Deleted video') continue
+        videos.push({
+          id: videoId,
+          title: title || videoId,
+          publishedAt: item.snippet?.publishedAt || '',
+          thumbnail: pickThumbnail(item, videoId),
+        })
+      }
+      recentVideosCache = { expires: Date.now() + LATEST_CACHE_TTL_MS, videos }
+      return videos
+    } catch (error) {
+      console.error('Error fetching recent videos:', error)
+      return []
+    } finally {
+      recentVideosInflight = null
+    }
+  })()
+
+  return (await recentVideosInflight).slice(0, limit)
+}

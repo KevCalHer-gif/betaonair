@@ -57,7 +57,7 @@ export default function SocialMediaSection(props: SocialMediaSectionProps) {
   ]
 
   return (
-    <section className="blk">
+    <section className="blk social-sec">
       <div className="head">
         <h2 className="rocks">Síguenos</h2>
       </div>
