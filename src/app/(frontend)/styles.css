@@ -1342,3 +1342,8 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* Con Patrocinios y Noticias ocultos, Redes ocupa todo el ancho */
+.tail > .social-sec:only-child {
+  grid-column: 1 / -1;
+}
