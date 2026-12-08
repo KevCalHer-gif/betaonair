@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
+import { cleanText } from '../../../../lib/clean-text'
 import { getProgramBySlug } from '../../../../lib/api/programs'
 import { getEpisodesByProgram } from '../../../../lib/api/episodes'
 import { getPlaylistVideos } from '../../../../lib/youtube'
@@ -10,6 +12,21 @@ import Link from 'next/link'
 import Image from 'next/image'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const programa = await getProgramBySlug(slug)
+  if (!programa) return { title: 'Programa no encontrado' }
+  const description = cleanText(programa.description, 10)?.slice(0, 160) || `Episodios y horarios de ${programa.title} en Beta On Air.`
+  const cover = programa.coverImage as { url?: string } | null
+  const logo = programa.logo as { url?: string } | null
+  const image = cover?.url || logo?.url
+  return {
+    title: programa.title,
+    description,
+    openGraph: { title: programa.title, description, ...(image ? { images: [{ url: image }] } : {}) },
+  }
+}
 
 export default async function ProgramSlugPage({
   params

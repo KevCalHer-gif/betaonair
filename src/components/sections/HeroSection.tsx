@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import type { ReactNode } from 'react'
+import { cleanText } from '../../lib/clean-text'
 
 interface HeroSectionProps {
   slogan?: string | null
@@ -9,7 +10,7 @@ interface HeroSectionProps {
 }
 
 export default function HeroSection({ slogan, children }: HeroSectionProps) {
-  const sloganText = slogan || 'Hacemos que se note.'
+  const sloganText = cleanText(slogan) || 'Hacemos que se note.'
 
   return (
     <section className="hero">

@@ -4,6 +4,11 @@ import { getProgramSchedule } from '../../../lib/schedule'
 
 export const dynamic = 'force-dynamic'
 
+export const metadata = {
+  title: 'Programas',
+  description: 'Todos los programas de Beta On Air: horarios, episodios y transmisiones en vivo desde La Paz.',
+}
+
 export default async function ProgramasPage() {
   const programas = await getPrograms()
 
