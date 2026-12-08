@@ -1,71 +1,25 @@
 import { NextResponse } from 'next/server'
-import {
-  getTotalViews,
-  getUniqueSessions,
-  getBounceRate,
-  getTopContent,
-  getViewsByType,
-  getViewsByDevice,
-  getViewsTimeline,
-  getTopSections,
-} from '../../../lib/api/pageviews'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import { getAnalyticsSummary } from '../../../lib/api/analytics'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
+export const dynamic = 'force-dynamic'
 
-export async function GET() {
+const ALLOWED_DAYS = [7, 30, 90]
+
+export async function GET(request: Request) {
   try {
-    const DAYS = 30
-    const TOP_LIMIT = 10
-
-    const [
-      totalViews,
-      uniqueSessions,
-      bounceRate,
-      topContent,
-      viewsByType,
-      viewsByDevice,
-      timeline,
-      topSections,
-    ] = await Promise.all([
-      getTotalViews(DAYS),
-      getUniqueSessions(DAYS),
-      getBounceRate(DAYS),
-      getTopContent(TOP_LIMIT, DAYS),
-      getViewsByType(DAYS),
-      getViewsByDevice(DAYS),
-      getViewsTimeline(DAYS),
-      getTopSections(DAYS),
-    ])
-
-    // Contar sponsors activos
-    let activeSponsors = 0
-    try {
-      const res = await fetch(
-        `${API_URL}/api/sponsorships?where[status][equals]=active&limit=1`,
-        { cache: 'no-store' },
-      )
-      if (res.ok) {
-        const data = await res.json()
-        activeSponsors = data.totalDocs || 0
-      }
-    } catch {
-      // Silencioso
+    // Solo admin y superadmin (antes este endpoint era público).
+    const payload = await getPayload({ config })
+    const { user } = await payload.auth({ headers: request.headers })
+    const role = (user as { role?: string } | null)?.role
+    if (role !== 'admin' && role !== 'superadmin') {
+      return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
     }
 
-    const mostViewedTitle = topContent.length > 0 ? topContent[0].title : 'Sin datos aún'
-
-    return NextResponse.json({
-      totalViews,
-      uniqueSessions,
-      bounceRate,
-      topContent,
-      viewsByType,
-      viewsByDevice,
-      timeline,
-      topSections,
-      activeSponsors,
-      mostViewedTitle,
-    })
+    const requested = Number(new URL(request.url).searchParams.get('days'))
+    const days = ALLOWED_DAYS.includes(requested) ? requested : 30
+    return NextResponse.json(await getAnalyticsSummary(days))
   } catch (error) {
     console.error('Error fetching analytics summary:', error)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })

@@ -2,8 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
 
+// Bots y herramientas automáticas: no cuentan como visitas.
+const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|facebookexternalhit|preview|monitor|uptime|curl|wget|python-requests|axios|node-fetch/i
+
 export async function POST(request: NextRequest) {
   try {
+    // No registrar bots ni a quienes están logueados en el panel (admin/editores).
+    const ua = request.headers.get('user-agent') || ''
+    if (!ua || BOT_UA.test(ua) || request.cookies.has('payload-token')) {
+      return NextResponse.json({ ok: true, skipped: true })
+    }
+
     const body = await request.json()
     const {
       path,
