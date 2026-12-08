@@ -117,7 +117,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <HeroSection slogan={settings?.slogan || null}>
+      <HeroSection slogan={settings?.slogan ?? null}>
         {liveStatus.status !== 'live' && renderNextCard('d-only')}
       </HeroSection>
 

@@ -4,6 +4,11 @@ import { getProgramSchedule } from '../../../lib/schedule'
 
 export const dynamic = 'force-dynamic'
 
+export const metadata = {
+  title: 'Programas',
+  description: 'Todos los programas de Beta On Air: horarios, episodios y transmisiones en vivo desde La Paz.',
+}
+
 export default async function ProgramasPage() {
   const programas = await getPrograms()
 
@@ -20,14 +25,12 @@ export default async function ProgramasPage() {
   })
 
   return (
-    <main className="page">
-      <h1 className="rocks" style={{ fontSize: 'clamp(2rem, 6vw, 3rem)', margin: '0 0 8px' }}>
-        Programas
-      </h1>
-      <p style={{ color: 'var(--muted)', margin: '0 0 16px' }}>
-        Desliza para ver todos. Cada programa tiene su horario y sus episodios.
-      </p>
-      <section className="blk">
+    <main className="page-in">
+      <div className="pagehead fade-in-up">
+        <h1 className="rocks">Programas</h1>
+        <p>Desliza para ver todos. Cada programa tiene su horario y sus episodios.</p>
+      </div>
+      <section className="blk fade-in-up">
         <ProgramCarousel items={items} />
       </section>
     </main>

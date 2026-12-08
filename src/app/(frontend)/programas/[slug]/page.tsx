@@ -1,13 +1,32 @@
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
+import { cleanText } from '../../../../lib/clean-text'
 import { getProgramBySlug } from '../../../../lib/api/programs'
 import { getEpisodesByProgram } from '../../../../lib/api/episodes'
 import { getPlaylistVideos } from '../../../../lib/youtube'
 import EpisodeCard from '../../../../components/ui/EpisodeCard'
-import YouTubePlaylistGrid from '../../../../components/ui/YouTubePlaylistGrid'
+import ProgramEpisodes from '../../../../components/ui/ProgramEpisodes'
+import { getProgramSchedule } from '../../../../lib/schedule'
+import { timeAgo } from '../../../../lib/time-ago'
 import Link from 'next/link'
 import Image from 'next/image'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const programa = await getProgramBySlug(slug)
+  if (!programa) return { title: 'Programa no encontrado' }
+  const description = cleanText(programa.description, 10)?.slice(0, 160) || `Episodios y horarios de ${programa.title} en Beta On Air.`
+  const cover = programa.coverImage as { url?: string } | null
+  const logo = programa.logo as { url?: string } | null
+  const image = cover?.url || logo?.url
+  return {
+    title: programa.title,
+    description,
+    openGraph: { title: programa.title, description, ...(image ? { images: [{ url: image }] } : {}) },
+  }
+}
 
 export default async function ProgramSlugPage({
   params
@@ -28,8 +47,11 @@ export default async function ProgramSlugPage({
   const coverImage = (programa.coverImage as any)
   const logo = (programa.logo as any)
   const rawBg = (programa as any).backgroundImage
-  const coverSrc = coverImage?.sizes?.program_cover?.url || coverImage?.url || logo?.sizes?.program_logo?.url || logo?.url || ''
+  const coverSrc = coverImage?.sizes?.program_cover?.url || coverImage?.url || ''
   const coverAlt = `Portada de ${programa.title}`
+
+  const logoSrc = logo?.sizes?.program_logo?.url || logo?.url || ''
+  const schedule = getProgramSchedule(slug)
 
   const bgImage = rawBg as any
   const bgSrc = bgImage?.url || bgImage?.sizes?.program_cover?.url || null
@@ -56,96 +78,34 @@ export default async function ProgramSlugPage({
         </div>
       )}
 
-      {/* Contenido principal */}
-      {/* margin-top: -2rem para eliminar el padding del layout global y pegar la portada al nav */}
-      <main className="page">
-        {/* ── Portada FULL-WIDTH (100vw) pegada al nav, relación 19:5 ── */}
-        <div
-          style={{
-            width: '100vw',
-            position: 'relative',
-            left: '50%',
-            right: '50%',
-            marginLeft: '-50vw',
-            marginRight: '-50vw',
-            paddingBottom: `${(500 / 1900) * 100}%`, // 19:5 ratio (~26.3158%)
-            borderRadius: '0 0 12px 12px',
-            overflow: 'hidden',
-            marginBottom: '2rem',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
-          }}
-        >
-          <Image
-            src={coverSrc}
-            alt={coverAlt}
-            fill
-            style={{ objectFit: 'cover' }}
-            priority
-          />
-          {/* Overlay sutil para mejorar legibilidad */}
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'linear-gradient(to top, rgba(0,0,0,0.5), transparent 60%)',
-            }}
-          />
+      <main className="page-in">
+        <div className="pagehead fade-in-up">
+          <Link href="/programas" className="back">← Programas</Link>
+          <div className="phead-row">
+            {logoSrc && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="plogo" src={logoSrc} alt={programa.title} />
+            )}
+            <h1 className="rocks">{programa.title}</h1>
+          </div>
+          <p style={{ marginTop: 12 }}>{programa.description}</p>
+          {schedule && <span className="sched">{schedule.daysLabel} · {schedule.timeRange}</span>}
         </div>
 
-        <Link
-          href="/programas"
-          style={{
-            color: 'var(--red2)',
-            textDecoration: 'none',
-            display: 'inline-block',
-            marginBottom: '1.5rem',
-            fontSize: '0.9rem',
-            fontWeight: 'bold',
-          }}
-        >
-          ← Volver a programas
-        </Link>
+        {coverImage?.url && (
+          <div className="pcover fade-in-up">
+            <Image src={coverSrc} alt={coverAlt} fill sizes="100vw" priority />
+          </div>
+        )}
 
-        <h1 style={{
-          fontFamily: 'var(--font-brand)',
-          color: 'var(--red2)',
-          fontSize: '2rem',
-          marginBottom: '1rem',
-          textAlign: 'center',
-        }}>
-          {programa.title}
-        </h1>
-
-        <p style={{
-          color: 'var(--muted)',
-          fontSize: '1rem',
-          lineHeight: '1.8',
-          marginBottom: '2rem',
-          textAlign: 'center',
-        }}>
-          {programa.description}
-        </p>
-
-        {/* Sección de episodios — datos reales desde el CMS */}
-        <div style={{
-          background: 'var(--card)',
-          border: '1px solid var(--line)',
-          borderRadius: '8px',
-          padding: '2rem',
-        }}>
-          <h2 style={{
-            fontFamily: 'var(--font-brand)',
-            color: 'var(--red2)',
-            fontSize: '1.4rem',
-            marginBottom: '1.5rem',
-            textAlign: 'center',
-          }}>
-            Episodios
-          </h2>
+        <section className="blk fade-in-up">
+          <div className="head">
+            <h2 className="rocks">Episodios</h2>
+          </div>
           {playlistVideos.length > 0 ? (
-            <YouTubePlaylistGrid videos={playlistVideos} />
+            <ProgramEpisodes videos={playlistVideos.map((v) => ({ id: v.id, title: v.title, thumbnail: v.thumbnail, when: timeAgo(v.publishedAt) }))} />
           ) : episodios.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+            <div className="pad" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
               {episodios.map((ep) => (
                 <EpisodeCard
                   key={ep.id}
@@ -157,16 +117,9 @@ export default async function ProgramSlugPage({
               ))}
             </div>
           ) : (
-            <div style={{ textAlign: 'center' }}>
-              <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
-                Los episodios estarán disponibles próximamente.
-              </p>
-              <p style={{ color: 'var(--line)', fontSize: '0.8rem', marginTop: '0.5rem' }}>
-                Seguinos en YouTube y TikTok para no perderte nada.
-              </p>
-            </div>
+            <p className="empty">Los episodios estarán disponibles próximamente.</p>
           )}
-        </div>
+        </section>
       </main>
     </>
   )

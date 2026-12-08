@@ -12,6 +12,7 @@ import { getNextSchedule, formatNextSchedule } from '../../lib/schedule'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import type { Metadata, Viewport } from 'next'
+import { cleanText } from '../../lib/clean-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,7 @@ export const viewport: Viewport = {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || ''
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://betaonair.com'
   const defaultDescription = 'Beta On Air — Hacemos que se note.'
 
   try {
@@ -31,7 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
     const seoGlobal = await payload.findGlobal({ slug: 'seo' })
     const settings = await payload.findGlobal({ slug: 'settings' })
 
-    const siteName = settings?.siteName || 'Beta On Air'
+    const siteName = cleanText(settings?.siteName, 2) || 'Beta On Air'
+    const title = cleanText(seoGlobal?.metaTitle, 2) || siteName
+    const description = cleanText(seoGlobal?.metaDescription, 10) || defaultDescription
 
     const ogImageUrl =
       seoGlobal?.ogImage && typeof seoGlobal.ogImage === 'object' && seoGlobal.ogImage.url
@@ -41,18 +44,22 @@ export async function generateMetadata(): Promise<Metadata> {
         : null
 
     return {
-      title: seoGlobal?.metaTitle || siteName,
-      description: seoGlobal?.metaDescription || defaultDescription,
+      metadataBase: new URL(siteUrl),
+      // Cada página pone su propio título y se arma como «Programas · Beta On Air».
+      title: { default: title, template: `%s · ${siteName}` },
+      description,
       openGraph: {
-        title: seoGlobal?.metaTitle || siteName,
-        description: seoGlobal?.metaDescription || defaultDescription,
+        title,
+        description,
+        siteName,
         ...(ogImageUrl ? { images: [{ url: ogImageUrl }] } : {}),
       },
     }
   } catch (error) {
     console.error('generateMetadata: failed to fetch SEO/Settings from Payload', error)
     return {
-      title: 'Beta On Air',
+      metadataBase: new URL(siteUrl),
+      title: { default: 'Beta On Air', template: '%s · Beta On Air' },
       description: defaultDescription,
     }
   }

@@ -2,6 +2,20 @@
 
 import { useEffect, useState } from 'react'
 import type { LiveStatus } from '../../../lib/youtube'
+import Countdown from '../../../components/ui/Countdown'
+import BellButton from '../../../components/ui/BellButton'
+import { PROGRAM_SCHEDULES, getNextSchedule } from '../../../lib/schedule'
+
+const TITLES: Record<string, string> = {
+  '3-bs': '3 Bs',
+  'seamos-serios': 'Seamos Serios',
+  'modo-aleatorio': 'Modo Aleatorio',
+  'no-tan-calladitas': 'No Tan Calladitas',
+  'esto-no-es-politica': 'Esto No Es Política',
+  yukast: 'Yukast',
+}
+
+const CHANNEL_URL = 'https://www.youtube.com/@Betaonair'
 
 export default function EnVivoPage() {
   const [status, setStatus] = useState<LiveStatus | null>(null)
@@ -26,108 +40,84 @@ export default function EnVivoPage() {
 
     load()
     const interval = setInterval(load, 60000)
-
     return () => {
       cancelled = true
       clearInterval(interval)
     }
   }, [])
 
+  const next = getNextSchedule()
+
   return (
-    <main className="page">
-      <h1 style={{ fontFamily: 'var(--font-brand)', color: 'var(--red2)', fontSize: '2rem', marginBottom: '2rem', textAlign: 'center' }}>
-        En Vivo
-      </h1>
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '2rem',
-      }}>
-        {loading ? (
-          <p style={{ color: 'var(--muted)', fontSize: '1.2rem' }}>Cargando transmisión…</p>
-        ) : status && status.status === 'live' ? (
-          <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
-            <p
-              style={{
-                color: 'var(--text)',
-                textAlign: 'center',
-                fontSize: '1rem',
-                marginBottom: '0.75rem',
-                fontWeight: 'bold',
-              }}
-            >
-              {status.title}
-            </p>
-            <iframe
-              src={`https://www.youtube.com/embed/${status.videoId}?autoplay=1&mute=1`}
-              title={status.title}
-              style={{
-                width: '100%',
-                aspectRatio: '16 / 9',
-                border: 'none',
-                display: 'block',
-              }}
-              allow="autoplay; fullscreen"
-              allowFullScreen
-            />
-          </div>
-        ) : status && status.status === 'upcoming' ? (
-          <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
-            <div
-              style={{
-                background: 'var(--card)',
-                border: '1px solid var(--red-soft)',
-                borderRadius: 8,
-                aspectRatio: '16 / 9',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--muted)',
-                fontSize: '1.2rem',
-                textAlign: 'center',
-                padding: '2rem',
-                gap: '0.5rem',
-              }}
-            >
-              <span style={{ fontSize: '1.5rem', display: 'block', marginBottom: '0.5rem' }}>📡</span>
-              <span style={{ color: 'var(--red2)', fontWeight: 'bold' }}>Próximamente en vivo</span>
-              {status.scheduledStartTime && (
-                <span style={{ display: 'block', fontSize: '1rem' }}>
-                  {new Date(status.scheduledStartTime).toLocaleString('es-BO', {
-                    dateStyle: 'full',
-                    timeStyle: 'short',
-                  })}
-                </span>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
-            <div
-              style={{
-                background: 'var(--card)',
-                border: '1px solid var(--line)',
-                borderRadius: 8,
-                aspectRatio: '16 / 9',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--muted)',
-                fontSize: '1.2rem',
-                textAlign: 'center',
-                padding: '2rem',
-              }}
-            >
-              <span>
-                <span style={{ fontSize: '1.5rem', display: 'block', marginBottom: '0.5rem' }}>📡</span>
-                No hay transmisión en vivo en este momento
-              </span>
-            </div>
-          </div>
-        )}
+    <main className="page-in">
+      <div className="pagehead fade-in-up">
+        <h1 className="rocks">En vivo</h1>
+        <p>Transmisiones de Beta On Air. Horarios en hora de La Paz.</p>
       </div>
+
+      <section className="blk fade-in-up">
+        <div className="pad">
+          {loading ? (
+            <p className="empty">Cargando transmisión…</p>
+          ) : status && status.status === 'live' ? (
+            <div>
+              <p className="live-title">{status.title}</p>
+              <div className="liveframe">
+                <iframe
+                  src={`https://www.youtube.com/embed/${status.videoId}?autoplay=1&mute=1`}
+                  title={status.title}
+                  allow="autoplay; fullscreen"
+                  allowFullScreen
+                />
+              </div>
+              <p className="live-link">
+                <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer">Ver más en YouTube →</a>
+              </p>
+            </div>
+          ) : status && status.status === 'upcoming' ? (
+            <div className="next">
+              {status.thumbnail ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={status.thumbnail} alt="" loading="lazy" />
+              ) : (
+                <span className="next-ico" aria-hidden="true">📡</span>
+              )}
+              <div className="meta">
+                <small>Próximo en vivo</small>
+                <h3>{status.title}</h3>
+                <Countdown target={status.scheduledStartTime || next?.start.toISOString() || ''} />
+              </div>
+              <BellButton />
+            </div>
+          ) : (
+            <div className="next">
+              <span className="next-ico" aria-hidden="true">📡</span>
+              <div className="meta">
+                <small>No estamos al aire ahora</small>
+                <h3>{next ? TITLES[next.slug] || next.slug : 'Próximamente'}</h3>
+                {next && <span className="when-next">{next.daysLabel} · {next.timeRange}</span>}
+              </div>
+              <BellButton />
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="blk fade-in-up">
+        <div className="head">
+          <h2 className="rocks">Horarios</h2>
+        </div>
+        <div className="pad week">
+          {Object.entries(PROGRAM_SCHEDULES).map(([slug, s]) => (
+            <div key={slug} className="next">
+              <div className="meta">
+                <h3>{TITLES[slug] || slug}</h3>
+                <span className="when-next">{s.daysLabel} · {s.timeRange}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </main>
   )
 }
