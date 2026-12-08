@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 
 const MORE_LINKS = [
-  { href: '/patrocinios', label: 'Patrocinios' },
-  { href: '/servicios', label: 'Servicios' },
-  { href: '/noticias', label: 'Noticias' },
-  { href: '/contacto', label: 'Contacto' },
+  { href: 'https://www.youtube.com/@Betaonair', label: 'YouTube' },
+  { href: 'https://www.tiktok.com/@betaonair', label: 'TikTok' },
+  { href: 'https://www.instagram.com/beta_onair/', label: 'Instagram' },
+  { href: 'https://www.facebook.com/profile.php?id=61576840409796', label: 'Facebook' },
 ]
 
 const HomeIcon = (
@@ -77,9 +77,9 @@ export default function BottomTabBar() {
           />
           <nav className="more-panel" aria-label="Más secciones">
             {MORE_LINKS.map(({ href, label }) => (
-              <Link key={href} href={href} onClick={() => setMoreOpen(false)}>
+              <a key={href} href={href} target="_blank" rel="noopener noreferrer" onClick={() => setMoreOpen(false)}>
                 {label}
-              </Link>
+              </a>
             ))}
           </nav>
         </>

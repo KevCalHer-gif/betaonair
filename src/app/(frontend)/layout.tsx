@@ -102,20 +102,11 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
             <NavLink href="/programas">Programas</NavLink>
             <NavLink href="/en-vivo">En Vivo</NavLink>
             <NavLink href="/#ultimo">Episodios</NavLink>
-            <NavLink href="/noticias">Noticias</NavLink>
-            <NavLink href="/patrocinios">Patrocinios</NavLink>
-            <NavLink href="/servicios">Servicios</NavLink>
-            <NavLink href="/contacto">Contacto</NavLink>
           </nav>
         </header>
         <div className="shell">{children}</div>
         <footer className="footer">
           <span>© {year} {siteName} · La Paz, Bolivia</span>
-          <span className="footer-links">
-            <Link href="/contacto">Contacto</Link>
-            <Link href="/servicios">Servicios</Link>
-            <Link href="/noticias">Noticias</Link>
-          </span>
         </footer>
         <BottomTabBar />
       </body>

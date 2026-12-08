@@ -2,13 +2,11 @@ import React from 'react'
 import Link from 'next/link'
 import HeroSection from '../../components/sections/HeroSection'
 import SocialMediaSection from '../../components/sections/SocialMediaSection'
-import NewsCard from '../../components/ui/NewsCard'
 import ProgramCarousel, { type ProgramCarouselItem } from '../../components/ui/ProgramCarousel'
 import Countdown from '../../components/ui/Countdown'
 import BellButton from '../../components/ui/BellButton'
 import ShareButton from '../../components/ui/ShareButton'
 import { getPrograms } from '../../lib/api/programs'
-import { getNews } from '../../lib/api/news'
 import { getActiveLiveStream, getLatestVideo, getChannelShorts, getRecentVideos } from '../../lib/youtube'
 import { getSettings } from '../../lib/api/settings'
 import { getProgramSchedule, getNextSchedule } from '../../lib/schedule'
@@ -34,7 +32,6 @@ function timeAgo(iso: string): string {
 
 export default async function HomePage() {
   const programas = await getPrograms()
-  const noticias = (await getNews()).slice(0, 3)
   const settings = await getSettings()
   const liveStatus = await getActiveLiveStream()
   const latestVideo = await getLatestVideo()
@@ -252,70 +249,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <div className="tail" id="patrocinios">
-      {/* Patrocinios */}
-      <section className="blk spons-sec">
-        <div className="spons">
-          <h2 className="rocks">Tu marca al aire</h2>
-          <p>
-            Llega a una audiencia joven de La Paz con menciones en vivo, segmentos patrocinados y
-            clips para redes.
-          </p>
-          <ul>
-            <li>Menciones en programas en vivo</li>
-            <li>Segmentos y concursos con tu marca</li>
-            <li>Contenido vertical para TikTok e Instagram</li>
-          </ul>
-          <Link href="/contacto" className="btn primary">
-            Quiero anunciar
-          </Link>
-        </div>
-      </section>
-
-
-      {/* Noticias */}
-      <section className="blk news-sec">
-        <div className="head">
-          <h2 className="rocks">Noticias</h2>
-          <Link href="/noticias">Ver todas</Link>
-        </div>
-        <div className="pad newsgrid">
-          {noticias.length === 0 ? (
-            <p className="empty">No hay noticias publicadas aún.</p>
-          ) : (
-            noticias.map((n) => {
-              const cats =
-                (n.categories as any[] | undefined)?.map((c: any) => ({
-                  id: c.id,
-                  name: c.name,
-                  color: c.color,
-                })) || []
-              const cover = n.coverImage as { url?: string; alt?: string } | null | undefined
-              const coverData = cover?.url ? { url: cover.url, alt: cover.alt } : null
-              return (
-                <NewsCard
-                  key={n.id}
-                  titulo={n.title}
-                  fecha={
-                    n.publishedAt
-                      ? new Date(n.publishedAt).toLocaleDateString('es-BO', {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                        })
-                      : ''
-                  }
-                  slug={n.slug || ''}
-                  resumen={n.excerpt || ''}
-                  categories={cats}
-                  coverImage={coverData}
-                />
-              )
-            })
-          )}
-        </div>
-      </section>
-
+      <div className="tail">
       <SocialMediaSection
         tiktokUrl={settings?.tiktokUrl || null}
         facebookUrl={settings?.facebookUrl || null}
